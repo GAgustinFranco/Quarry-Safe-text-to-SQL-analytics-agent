@@ -20,7 +20,7 @@ from quarry_api.catalog.models import Base, CatalogColumn, CatalogTable
 from quarry_api.catalog.refresh import refresh_catalog
 from quarry_api.config import Settings
 from quarry_api.db import create_engine, ping
-from quarry_api.embeddings import FakeEmbedder
+from quarry_api.providers.embeddings import FakeEmbedder
 
 pytestmark = pytest.mark.integration
 
