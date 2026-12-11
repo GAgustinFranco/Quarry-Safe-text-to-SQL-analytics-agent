@@ -35,7 +35,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: `apps/api` (uv, ruff, mypy, pytest, one passing test) and `apps/web` (Next.js, lint,
     typecheck, test) pass locally; compose defines app-db (pgvector) + analytics-db; CI runs both jobs.
 
-- [ ] **T01 [core] API base** — FastAPI app factory, pydantic-settings, async SQLAlchemy, Alembic, health
+- [x] **T01 [core] API base** — FastAPI app factory, pydantic-settings, async SQLAlchemy, Alembic, health
   check, OpenAPI docs, structured logging.
   - Done when: settings load from env with validation; `/health` checks app DB; first Alembic migration
     runs against compose DB; JSON logs with request id; tests pass.
