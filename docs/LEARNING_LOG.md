@@ -27,3 +27,10 @@ and one likely interview question with a short answer.
 - Idempotency: rows matched by name; `sha256(model + document)` decides re-embedding, so a no-op refresh writes nothing and a model switch re-embeds everything.
 - Trade-off: sample values only for low-cardinality text columns (≤20 distinct) — fewer hints for the LLM, but no PII/free text in the catalog or prompts.
 - Q: Why store the embedded document and a content hash? A: Reproducibility/debugging of retrieval, and cheap change detection: embedding calls are the slow/costly part, so skip unchanged rows.
+
+## T04 — Provider layer
+- Concepts: one `LLMProvider` protocol over raw httpx adapters (Ollama `/api/chat`, Groq OpenAI-compatible, Gemini `generateContent`) + deterministic `FakeLLM` (scripted/responder/hash); factory picks by `LLM_PROVIDER`.
+- Resilience: retries on 408/429/5xx and transport errors with full-jitter exponential backoff (`uniform(0, min(cap, base·2ⁿ))`), `Retry-After` honoured within the cap; client-side RPM pacing; injected `sleep`/`rng`/`clock` make it testable with `httpx.MockTransport`.
+- Structured output: JSON mode + JSON Schema in the prompt, Pydantic validates, one re-ask with the validation errors; `Usage` (tokens, latency, attempts, USD) recorded per call, logged without prompts or keys.
+- Trade-off: no native per-vendor schema enforcement (portable, Pydantic is the single source of truth) at the cost of an occasional extra call.
+- Q: Why jitter in backoff? A: Without it, clients that failed together retry together (thundering herd) and hit the rate limit again; randomizing spreads retries out.

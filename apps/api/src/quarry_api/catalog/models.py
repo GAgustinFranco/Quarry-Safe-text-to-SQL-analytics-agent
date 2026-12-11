@@ -6,7 +6,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import ARRAY, DateTime, ForeignKey, Index, Text, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from quarry_api.embeddings import EMBEDDING_DIM
+from quarry_api.providers.embeddings import EMBEDDING_DIM
 
 
 class Base(DeclarativeBase):

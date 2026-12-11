@@ -4,7 +4,10 @@ import math
 import httpx
 import pytest
 
-from quarry_api.embeddings import EMBEDDING_DIM, EmbeddingError, FakeEmbedder, OllamaEmbedder
+from quarry_api.providers.base import ProviderError
+from quarry_api.providers.embeddings import EMBEDDING_DIM, EmbeddingError, FakeEmbedder
+from quarry_api.providers.http import JsonPoster
+from quarry_api.providers.ollama import OllamaEmbedder
 
 
 def _cosine(a: list[float], b: list[float]) -> float:
@@ -31,8 +34,8 @@ async def test_fake_embedder_handles_text_without_tokens() -> None:
 
 
 def _ollama(handler: httpx.MockTransport) -> OllamaEmbedder:
-    client = httpx.AsyncClient(transport=handler, base_url="http://ollama.test")
-    return OllamaEmbedder(client, "nomic-embed-text")
+    poster = JsonPoster(httpx.AsyncClient(transport=handler))
+    return OllamaEmbedder(poster, "nomic-embed-text", "http://ollama.test/")
 
 
 async def test_ollama_embedder_posts_batch_and_parses_vectors() -> None:
@@ -62,8 +65,9 @@ async def test_ollama_embedder_raises_on_http_error() -> None:
     transport = httpx.MockTransport(
         lambda _: httpx.Response(404, json={"error": "model not found"})
     )
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(ProviderError) as exc_info:
         await _ollama(transport).embed(["a"])
+    assert exc_info.value.status == 404
 
 
 async def test_ollama_embedder_skips_empty_input() -> None:

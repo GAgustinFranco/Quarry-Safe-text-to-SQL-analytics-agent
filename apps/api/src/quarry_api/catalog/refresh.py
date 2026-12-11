@@ -12,6 +12,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import httpx
 import psycopg
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -22,13 +23,9 @@ from quarry_api.catalog.introspect import ColumnInfo, TableInfo, introspect
 from quarry_api.catalog.models import CatalogColumn, CatalogForeignKey, CatalogTable
 from quarry_api.config import Settings, get_settings
 from quarry_api.db import create_engine
-from quarry_api.embeddings import (
-    Embedder,
-    FakeEmbedder,
-    OllamaEmbedder,
-    create_ollama_client,
-)
 from quarry_api.logging_config import configure_logging
+from quarry_api.providers.embeddings import Embedder
+from quarry_api.providers.factory import create_embedder
 
 logger = logging.getLogger(__name__)
 
@@ -187,13 +184,11 @@ async def run(settings: Settings) -> RefreshStats:
     engine = create_engine(settings)
     try:
         sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
-        async with sessionmaker() as session:
-            if settings.embedding_provider == "ollama":
-                async with create_ollama_client(settings) as client:
-                    embedder = OllamaEmbedder(client, settings.embedding_model)
-                    stats = await refresh_catalog(session, snapshot, embedder)
-            else:
-                stats = await refresh_catalog(session, snapshot, FakeEmbedder())
+        async with (
+            sessionmaker() as session,
+            httpx.AsyncClient(timeout=settings.ollama_timeout_s) as client,
+        ):
+            stats = await refresh_catalog(session, snapshot, create_embedder(settings, client))
             await session.commit()
     finally:
         await engine.dispose()

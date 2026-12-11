@@ -47,6 +47,18 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_timeout_s: float = Field(default=60.0, gt=0, le=600)
 
+    # LLM provider layer (free tiers only). Model and rate limit default per provider when unset.
+    llm_provider: Literal["fake", "ollama", "gemini", "groq"] = "fake"
+    llm_model: str | None = None
+    llm_timeout_s: float = Field(default=60.0, gt=0, le=600)
+    llm_max_retries: int = Field(default=3, ge=0, le=10)
+    llm_requests_per_minute: float | None = Field(default=None, gt=0)
+    # Per-million-token prices for cost tracking; 0 on free tiers, set them to model a paid plan.
+    llm_input_cost_per_mtok: float = Field(default=0.0, ge=0)
+    llm_output_cost_per_mtok: float = Field(default=0.0, ge=0)
+    gemini_api_key: SecretStr = SecretStr("")
+    groq_api_key: SecretStr = SecretStr("")
+
     def analytics_conninfo(self, *, admin: bool = False) -> str:
         """psycopg conninfo for the analytics DB (read-only role unless admin=True)."""
         if admin:

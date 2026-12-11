@@ -51,7 +51,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: catalog stored in app DB with descriptions, FKs and sample values; embeddings
     (nomic-embed-text via Ollama, fake in tests) persisted in pgvector; refresh is idempotent.
 
-- [ ] **T04 [core] Provider layer** — protocol, Ollama/Gemini/Groq + fake adapters, retries, backoff, rate
+- [x] **T04 [core] Provider layer** — protocol, Ollama/Gemini/Groq + fake adapters, retries, backoff, rate
   limiting, structured output via Pydantic, token/latency/cost tracking, embeddings.
   - Done when: provider chosen by env var; 429/5xx retried with exponential backoff + jitter (tested with
     mocked httpx); structured output validated by Pydantic; usage recorded per call; fake is deterministic.
