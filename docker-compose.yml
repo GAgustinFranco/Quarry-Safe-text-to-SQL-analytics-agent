@@ -1,0 +1,41 @@
+# Local infrastructure. API and web services are added in later tasks.
+# Two separate databases by design: the app DB (ours, read-write) and the
+# analytics DB (the data being queried, accessed read-only by the agent).
+name: quarry
+
+services:
+  app-db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${APP_DB_USER:-quarry}
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-quarry}
+      POSTGRES_DB: ${APP_DB_NAME:-quarry_app}
+    ports:
+      - "${APP_DB_PORT:-5432}:5432"
+    volumes:
+      - app-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  analytics-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${ANALYTICS_DB_ADMIN_USER:-analytics_admin}
+      POSTGRES_PASSWORD: ${ANALYTICS_DB_ADMIN_PASSWORD:-analytics_admin}
+      POSTGRES_DB: ${ANALYTICS_DB_NAME:-quarry_analytics}
+    ports:
+      - "${ANALYTICS_DB_PORT:-5433}:5432"
+    volumes:
+      - analytics-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  app-db-data:
+  analytics-db-data:
