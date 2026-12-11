@@ -20,3 +20,10 @@ and one likely interview question with a short answer.
 - Security: least-privilege login role (NOSUPERUSER/NOINHERIT, conn limit), `REVOKE ALL ... FROM PUBLIC` on DB and schema, `GRANT SELECT` on an explicit allow-list; restricted decoy tables prove denial.
 - Trade-off: drop-and-recreate in one transaction (simple, always identical, ~5 s) vs incremental migrations for the analytics DB (needed only if the data had to evolve in place).
 - Q: Is `default_transaction_read_only = on` enough to stop writes? A: No, any session can `SET` it off; it is defense in depth. Privileges (no INSERT/UPDATE/DELETE/CREATE/TEMP) are the real control, and tests disable read-only mode first to prove it.
+
+## T03 — Schema catalog
+- Concepts: `pg_catalog` introspection (`obj_description`/`col_description`, `conkey` arrays for PK/FK) restricted to the allow-list; SQLAlchemy 2 typed ORM + Alembic migration with pgvector `vector(768)` and HNSW `vector_cosine_ops` indexes; `asyncio.to_thread` around sync psycopg.
+- Embeddings: tiny `Embedder` protocol, deterministic hashing-trick fake (similar words → similar vectors), Ollama `/api/embed` adapter tested with `httpx.MockTransport`.
+- Idempotency: rows matched by name; `sha256(model + document)` decides re-embedding, so a no-op refresh writes nothing and a model switch re-embeds everything.
+- Trade-off: sample values only for low-cardinality text columns (≤20 distinct) — fewer hints for the LLM, but no PII/free text in the catalog or prompts.
+- Q: Why store the embedded document and a content hash? A: Reproducibility/debugging of retrieval, and cheap change detection: embedding calls are the slow/costly part, so skip unchanged rows.

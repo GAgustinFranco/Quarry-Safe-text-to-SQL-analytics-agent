@@ -46,7 +46,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: one command seeds identical data every run; read-only role cannot write or read
     non-allow-listed objects (tested); schema documented.
 
-- [ ] **T03 [core] Schema catalog** — introspect tables/columns/foreign keys, store human-readable
+- [x] **T03 [core] Schema catalog** — introspect tables/columns/foreign keys, store human-readable
   descriptions and sample values, embed in pgvector.
   - Done when: catalog stored in app DB with descriptions, FKs and sample values; embeddings
     (nomic-embed-text via Ollama, fake in tests) persisted in pgvector; refresh is idempotent.
