@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     )
     analytics_db_readonly_password: SecretStr = SecretStr("quarry_readonly")
 
+    # Embeddings for the schema catalog: deterministic fake (tests/CI) or a local Ollama model.
+    embedding_provider: Literal["fake", "ollama"] = "fake"
+    embedding_model: str = "nomic-embed-text"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_timeout_s: float = Field(default=60.0, gt=0, le=600)
+
     def analytics_conninfo(self, *, admin: bool = False) -> str:
         """psycopg conninfo for the analytics DB (read-only role unless admin=True)."""
         if admin:
