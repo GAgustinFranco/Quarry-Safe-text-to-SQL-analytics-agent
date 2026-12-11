@@ -40,7 +40,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: settings load from env with validation; `/health` checks app DB; first Alembic migration
     runs against compose DB; JSON logs with request id; tests pass.
 
-- [ ] **T02 [core] Demo analytics database** — deterministic seed (fixed random seed) of a realistic
+- [x] **T02 [core] Demo analytics database** — deterministic seed (fixed random seed) of a realistic
   e-commerce schema: customers, orders, order_items, products, categories, payments, shipments; tens of
   thousands of rows; dates covering 2+ years; read-only role with allow-listed SELECT; seed script + docs.
   - Done when: one command seeds identical data every run; read-only role cannot write or read
