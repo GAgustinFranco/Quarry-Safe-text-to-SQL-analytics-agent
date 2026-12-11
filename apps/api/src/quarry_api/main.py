@@ -1,11 +1,40 @@
-"""Minimal FastAPI entrypoint. Replaced by an app factory in T01."""
+"""FastAPI app factory. Run with: uvicorn quarry_api.main:create_app --factory"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
-app = FastAPI(title="Quarry API", version="0.1.0")
+from quarry_api import __version__
+from quarry_api.config import Settings, get_settings
+from quarry_api.db import create_engine
+from quarry_api.health import router as health_router
+from quarry_api.logging_config import configure_logging
+from quarry_api.middleware import request_context_middleware
 
 
-@app.get("/health")
-async def health() -> dict[str, str]:
-    """Liveness probe."""
-    return {"status": "ok"}
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    yield
+    await app.state.engine.dispose()
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    app = FastAPI(
+        title="Quarry API",
+        version=__version__,
+        description="Ask your database in plain English. Safely.",
+        lifespan=lifespan,
+    )
+    engine = create_engine(settings)
+    app.state.settings = settings
+    app.state.engine = engine
+    app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+
+    app.middleware("http")(request_context_middleware)
+    app.include_router(health_router)
+    return app
