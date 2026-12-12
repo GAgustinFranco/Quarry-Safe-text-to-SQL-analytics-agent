@@ -60,7 +60,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: large adversarial test suite passes (stacked statements, comments, dangerous functions,
     data-modifying CTEs, catalog access, case/whitespace tricks); returns a typed verdict with reason.
 
-- [ ] **T06 [core] Safe executor** — read-only role and transaction, statement_timeout, row/size caps,
+- [x] **T06 [core] Safe executor** — read-only role and transaction, statement_timeout, row/size caps,
   EXPLAIN-based cost estimate, error normalization for the repair loop.
   - Done when: integration tests prove writes fail, timeouts abort, caps truncate; cost estimate returned;
     DB errors mapped to short, LLM-friendly messages.
