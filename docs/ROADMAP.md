@@ -112,7 +112,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: dataset versioned in repo; gold SQL executes; current licenses and attribution VERIFIED
     and documented.
 
-- [ ] **T18 [core] Execution-accuracy harness (CLI)** — run the agent on the dataset; compare result sets
+- [x] **T18 [core] Execution-accuracy harness (CLI)** — run the agent on the dataset; compare result sets
   with gold (order-insensitive, tolerant of aliases/types, documented rules). Metrics per difficulty:
   execution accuracy, valid-SQL rate, repair-success rate, blocked rate, latency, tokens, cost.
   Model-agnostic.

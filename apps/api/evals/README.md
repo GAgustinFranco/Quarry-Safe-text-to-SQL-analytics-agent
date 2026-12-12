@@ -34,6 +34,48 @@
 - Every item passes `validate_sql` and executes through the read-only role with a complete,
   non-empty result: `tests/test_eval_dataset.py` checks both.
 
+## Execution-accuracy harness (T18)
+
+```bash
+# from apps/api: analytics DB seeded, catalog refreshed for the configured embedder
+uv run python -m quarry_api.evals.harness            # both datasets, LLM from LLM_PROVIDER/LLM_MODEL
+uv run python -m quarry_api.evals.harness --limit 10 --out /tmp/eval --dataset evals/text_to_sql_gold.json
+uv run python -m quarry_api.evals.harness --oracle   # fake LLM that returns the gold SQL (expect 100%)
+```
+
+The harness is model-agnostic: it builds the agent like the API does (same provider settings,
+retriever, validator and read-only executor; the EXPLAIN approval gate is off) and runs items one
+at a time. BIRD items get `Evidence: ...` appended to the question. It writes
+`execution_accuracy.json` (metadata, metrics, every item with its SQL and miss reason) and
+`execution_accuracy.md` to `--out` (default `evals/reports/`, git-ignored). The CI smoke test
+(`tests/test_eval_harness.py`) drives the graph with the fake LLM and an in-memory executor.
+
+Metrics, overall and per difficulty:
+
+| Metric | Definition |
+|---|---|
+| Execution accuracy | Items whose agent result matches the gold result (rules below) / items. |
+| Valid SQL | Items whose final SQL passed the validator and executed without a DB error / items. |
+| Repair success | Of the items that needed at least one repair, the share that ended with valid SQL. |
+| Blocked | Items the validator still rejected after every repair / items. |
+| Latency | Wall-clock time of the whole agent run per item (mean, p50, p95; nearest rank). |
+| Tokens, cost | Sum of the provider usage of every LLM call (cost is 0 on free tiers). |
+
+Result comparison rules (`quarry_api/evals/compare.py`):
+
+- Column names are ignored (aliases do not matter), but the column count must equal the gold's:
+  an extra column (say an id next to a name) is a miss. Columns may come in another order: agent
+  columns are paired with the gold column that holds the same values.
+- Rows are compared as a multiset (order-insensitive, duplicates count) unless `order_matters`;
+  then row order must match too, so ties must be broken like the gold's tie-breaker.
+- Numbers (int, float, Decimal) match within 0.01 absolute or 1e-6 relative tolerance, so an
+  unrounded average matches the gold's 2-decimal rounding. A ratio and a percentage (0.25 vs 25)
+  differ, and booleans are not numbers.
+- Timestamps are compared in UTC; a naive timestamp is taken as UTC and a date as midnight, so a
+  `date_trunc('month', ...)` timestamptz equals the same month as a date.
+- Strings match after stripping surrounding spaces (case-sensitive); NULL matches only NULL.
+- A truncated agent result never matches. Agent errors, clarifications and blocked runs are misses.
+
 ## Spider / BIRD subset: licenses and attribution
 
 The 13 adapted items reuse the *question patterns* of the two benchmarks (for example Spider's
