@@ -111,3 +111,10 @@ and one likely interview question with a short answer.
 - Trade-off: config-driven (env vars) instead of per-user connections in the UI: no credential storage or per-user pools to secure, but one source per deployment.
 - Q: Why check privileges instead of trying a write? A: A probe write could succeed and change user data; privilege functions answer the same question with zero side effects, and READ ONLY transactions stay as a second layer.
 
+
+## T17 — Evaluation dataset
+- Concepts: `apps/api/evals/text_to_sql_gold.json` (100 items, 36 easy / 38 medium / 26 hard, 12 categories) plus 13 Spider/BIRD-pattern items (`text_to_sql_adapted.json`, BIRD ones carry `evidence`); `order_matters` + unique tie-breakers make gold results deterministic for T18.
+- Every gold query passes `validate_sql` and runs through the read-only executor with a complete, non-empty result (`tests/test_eval_dataset.py`); degenerate answers (0 / empty) were replaced because they cannot tell a right query from a wrong one.
+- Licenses verified on the official pages: Spider and BIRD data are CC BY-SA 4.0 (Spider code Apache-2.0); attribution in `evals/README.md`.
+- Trade-off: adapting patterns onto our schema instead of importing Spider/BIRD databases keeps one DB, one validator allow-list and zero share-alike spill, but loses direct comparability with public leaderboards.
+- Q: Why execution accuracy over exact-match SQL? A: Many SQL strings are correct for one question; comparing result sets on a fixed DB rewards correct answers, at the cost of false positives when a wrong query happens to return the same rows.
