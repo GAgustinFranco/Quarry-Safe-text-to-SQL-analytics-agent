@@ -83,7 +83,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   comparison, single value, distribution) → Pydantic chart spec; LLM fallback only when ambiguous.
   - Done when: rule table covered by tests; fallback only triggered for ambiguous shapes.
 
-- [ ] **T11 [core] Conversations and follow-ups** — sessions, history, follow-ups referencing previous
+- [x] **T11 [core] Conversations and follow-ups** — sessions, history, follow-ups referencing previous
   results ("now only for 2025"), small context to save tokens.
   - Done when: follow-up rewrites previous SQL correctly in tests; context size bounded.
 

@@ -73,3 +73,9 @@ and one likely interview question with a short answer.
 - LLM fallback only when no rule matches (e.g. time + category + measure, >25 categories). It sees column names and kinds only, never row values; its choice is re-checked against the kinds, and any mismatch or provider error degrades to a table.
 - Trade-off: rules are cheap, instant and testable but rigid (no pie, no dual axis); the LLM covers the long tail at the cost of one extra call, only for ambiguous shapes.
 - Q: Why not let the LLM pick every chart? A: Most results have an obvious chart; rules make that deterministic, free and unit-testable, and keep data out of prompts.
+
+## T11 — Conversations and follow-ups
+- Concepts: a finished run becomes a compact `Turn` (question, standalone task, validated SQL, column names, row count, or the clarification asked), stored in the app DB (`conversations`, `conversation_turns`). `run_agent(history=...)` renders the latest turns into a `<history>` block for `understand` (rewrite "now only for 2025" as a standalone question) and `generate` (reuse the previous SQL).
+- Bounded context: last 3 turns, fields clipped, oldest dropped until it fits 2,000 chars; row values and LLM summaries are never kept (untrusted, token-heavy). Later nodes only see the standalone task.
+- Trade-off: a fixed recent window is cheap and predictable but forgets older turns; an LLM-written running summary would remember more at the cost of an extra call per turn and a new injection surface.
+- Q: Why not reuse the LangGraph thread (checkpointer) as the conversation? A: Thread state carries per-run keys (status, verdict, result) that would leak into the next run; a separate small history keeps runs independent and the prompt size fixed.

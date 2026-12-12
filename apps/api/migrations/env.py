@@ -7,6 +7,7 @@ from alembic import context
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+import quarry_api.conversations  # noqa: F401  (registers its tables on Base.metadata)
 from quarry_api.catalog.models import Base
 from quarry_api.config import get_settings
 

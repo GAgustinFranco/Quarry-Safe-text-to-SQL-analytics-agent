@@ -13,13 +13,17 @@ With `approval_threshold` set, `estimate` runs EXPLAIN and `approve` pauses the 
 resumes after a process restart with `resume_agent(graph, thread_id, decision)`: approve, reject,
 or edit (the edited SQL is validated again before it can run).
 
+Follow-ups: `run_agent(..., history=turns)` renders the latest conversation turns into a bounded
+`history` text (see `agent/conversation.py`) that `understand` uses to make the question standalone
+and `generate` uses to rewrite the previous SQL. Later nodes only see the standalone `task`.
+
 Every LLM call goes through our provider layer (`complete_structured` / `LLMProvider.complete`).
 Only a passing validator `Verdict` reaches the executor, and it runs `verdict.sql`, never the raw
 LLM string. Nodes return partial state updates; `attempts` and `usages` accumulate via reducers.
 """
 
 import operator
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated, Any, Literal, Protocol, TypedDict, cast
@@ -33,6 +37,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from quarry_api.agent import prompts
 from quarry_api.agent.chart import ChartSpec, recommend_chart
+from quarry_api.agent.conversation import Turn, render_history
 from quarry_api.analytics.seed import ALLOWED_TABLES
 from quarry_api.catalog.retrieval import RetrievedSchema
 from quarry_api.providers.base import LLMProvider, Message, ProviderError, Usage
@@ -90,6 +95,7 @@ class ApprovalDecision(BaseModel):
 
 class AgentState(TypedDict, total=False):
     question: str
+    history: str  # bounded render of earlier turns ("" for a first question); untrusted
     task: str  # precise question produced by `understand`
     clarification: str
     schema: str  # rendered schema text (contains untrusted sample values)
@@ -162,7 +168,9 @@ def build_graph(
     async def understand(state: AgentState) -> AgentState:
         try:
             out = await complete_structured(
-                deps.llm, prompts.understand_messages(state["question"]), Understanding
+                deps.llm,
+                prompts.understand_messages(state["question"], state.get("history", "")),
+                Understanding,
             )
         except ProviderError as exc:
             return _error(exc)
@@ -183,7 +191,9 @@ def build_graph(
         return {"schema": schema.render(), "tables": sorted(schema.table_names)}
 
     async def generate(state: AgentState) -> AgentState:
-        messages = prompts.generate_messages(state["task"], state["schema"])
+        messages = prompts.generate_messages(
+            state["task"], state["schema"], state.get("history", "")
+        )
         return await _draft(messages, repairs=0)
 
     async def repair(state: AgentState) -> AgentState:
@@ -315,15 +325,20 @@ def build_graph(
 
 
 async def run_agent(
-    graph: AgentGraph, question: str, *, thread_id: str | None = None
+    graph: AgentGraph,
+    question: str,
+    *,
+    thread_id: str | None = None,
+    history: Sequence[Turn] = (),
 ) -> AgentState:
     """Run one question until it ends or pauses for approval; return the state.
 
-    A paused run has `status` AWAITING_APPROVAL and `approval` set; resume it by `thread_id`.
+    `history` holds earlier turns of the conversation (oldest first) for follow-up questions;
+    only a bounded render of the latest ones reaches the prompts. A paused run has `status`
+    AWAITING_APPROVAL and `approval` set; resume it by `thread_id`.
     """
-    final = await graph.ainvoke(
-        {"question": question, "repairs": 0}, _config(thread_id) if thread_id else None
-    )
+    start: AgentState = {"question": question, "history": render_history(history), "repairs": 0}
+    final = await graph.ainvoke(start, _config(thread_id) if thread_id else None)
     return _outcome(final)
 
 
