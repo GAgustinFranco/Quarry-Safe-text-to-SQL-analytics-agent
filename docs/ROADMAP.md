@@ -107,7 +107,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   warnings, same safety layer.
   - Done when: external connection validated as read-only; same validator/executor applied.
 
-- [ ] **T17 [core] Evaluation dataset** — ~100 question + gold SQL pairs on the demo DB with difficulty
+- [x] **T17 [core] Evaluation dataset** — ~100 question + gold SQL pairs on the demo DB with difficulty
   (easy/medium/hard) and categories, plus a documented subset adapted from Spider and/or BIRD.
   - Done when: dataset versioned in repo; gold SQL executes; current licenses and attribution VERIFIED
     and documented.
