@@ -20,6 +20,9 @@ def create_engine(settings: Settings) -> AsyncEngine:
         settings.app_db_url,
         pool_size=settings.app_db_pool_size,
         pool_pre_ping=True,
+        # Keep bound parameters (password and key hashes, questions) out of DB exception
+        # messages, which end up in error logs and tracebacks.
+        hide_parameters=True,
         connect_args={"timeout": settings.app_db_connect_timeout_s},
     )
 
