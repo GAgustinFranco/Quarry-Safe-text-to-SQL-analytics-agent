@@ -79,7 +79,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   exceeds a threshold; approve / reject / edit-and-run; resumable.
   - Done when: a run pauses above threshold, survives process restart, and resumes on each decision (tested).
 
-- [ ] **T10 [core] Chart recommendation** — deterministic rules from result shape (time series, categorical
+- [x] **T10 [core] Chart recommendation** — deterministic rules from result shape (time series, categorical
   comparison, single value, distribution) → Pydantic chart spec; LLM fallback only when ambiguous.
   - Done when: rule table covered by tests; fallback only triggered for ambiguous shapes.
 

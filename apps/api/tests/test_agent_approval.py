@@ -28,6 +28,7 @@ from quarry_api.agent import (
     ApprovalDecision,
     ApprovalRequest,
     Attempt,
+    ChartSpec,
     build_graph,
     resume_agent,
     run_agent,
@@ -195,6 +196,7 @@ def test_serializer_round_trips_state_types_without_warnings() -> None:
         Usage("fake", "m", 1, 2, 3.0, 0.0),
         ApprovalRequest("SELECT 1", 2.0, 1.0),
         AgentStatus.ANSWERED,
+        ChartSpec(type="line", x="day", y=["total"], source="rules"),
     ]
     with warnings.catch_warnings():
         warnings.simplefilter("error")

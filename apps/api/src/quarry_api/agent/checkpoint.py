@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
+from quarry_api.agent.chart import ChartSpec
 from quarry_api.agent.graph import AgentStatus, ApprovalRequest, Attempt
 from quarry_api.providers.base import Usage
 from quarry_api.sql.executor import QueryResult, Truncation
@@ -20,6 +21,7 @@ STATE_TYPES: tuple[type, ...] = (
     AgentStatus,
     ApprovalRequest,
     Attempt,
+    ChartSpec,
     QueryResult,
     Truncation,
     Usage,
