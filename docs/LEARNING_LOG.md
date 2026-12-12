@@ -118,3 +118,10 @@ and one likely interview question with a short answer.
 - Licenses verified on the official pages: Spider and BIRD data are CC BY-SA 4.0 (Spider code Apache-2.0); attribution in `evals/README.md`.
 - Trade-off: adapting patterns onto our schema instead of importing Spider/BIRD databases keeps one DB, one validator allow-list and zero share-alike spill, but loses direct comparability with public leaderboards.
 - Q: Why execution accuracy over exact-match SQL? A: Many SQL strings are correct for one question; comparing result sets on a fixed DB rewards correct answers, at the cost of false positives when a wrong query happens to return the same rows.
+
+## T18 — Execution-accuracy harness
+- Concepts: `python -m quarry_api.evals.harness` runs the real agent graph per item, runs gold and agent SQL through the same validator + read-only executor, and writes JSON + Markdown reports with EX, valid-SQL, repair-success, blocked rate, latency p50/p95, tokens and cost per difficulty.
+- Match rules (`evals/compare.py`): aliases ignored, column permutation allowed, multiset rows unless `order_matters`, numbers within 0.01 abs / 1e-6 rel, timestamps in UTC (date = midnight), bools are not numbers, truncated never matches.
+- `--oracle` swaps in a fake LLM that answers with the gold SQL: 100% on all 113 items proves the comparator, not a model; CI's smoke test drives the graph with the fake LLM and an in-memory executor.
+- Trade-off: a tolerant comparator (0.01, column reordering) avoids false misses from rounding and SELECT order, but can accept a wrong query whose values happen to land within tolerance.
+- Q: Why measure repair-success separately from accuracy? A: It isolates what the repair loop buys: of runs that needed a repair, how many ended with executable SQL — the ablation in T21 builds on it.
