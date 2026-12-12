@@ -1,0 +1,1705 @@
+{
+  "components": {
+    "schemas": {
+      "AgentStatus": {
+        "description": "Terminal outcome of a run (absent while the run is in progress).",
+        "enum": [
+          "answered",
+          "needs_clarification",
+          "blocked",
+          "failed",
+          "error",
+          "rejected",
+          "awaiting_approval"
+        ],
+        "title": "AgentStatus",
+        "type": "string"
+      },
+      "ApiKeyCreate": {
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ApiKeyCreate",
+        "type": "object"
+      },
+      "ApiKeyCreated": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "description": "Shown only once; store it securely.",
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "created_at",
+          "revoked_at",
+          "key"
+        ],
+        "title": "ApiKeyCreated",
+        "type": "object"
+      },
+      "ApiKeyInfo": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "created_at",
+          "revoked_at"
+        ],
+        "title": "ApiKeyInfo",
+        "type": "object"
+      },
+      "ApprovalDecided": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "reject",
+              "edit"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The edited SQL, for an edit.",
+            "title": "Sql"
+          },
+          "type": {
+            "const": "approval_decided",
+            "default": "approval_decided",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ApprovalDecided",
+        "type": "object"
+      },
+      "ApprovalDecision": {
+        "description": "A human decision on a paused run; `edit` replaces the SQL (validated again first).",
+        "properties": {
+          "action": {
+            "enum": [
+              "approve",
+              "reject",
+              "edit"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ApprovalDecision",
+        "type": "object"
+      },
+      "ApprovalRequired": {
+        "properties": {
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "sql": {
+            "title": "Sql",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "type": {
+            "const": "approval_required",
+            "default": "approval_required",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "sql",
+          "cost",
+          "threshold"
+        ],
+        "title": "ApprovalRequired",
+        "type": "object"
+      },
+      "ChartRecommended": {
+        "properties": {
+          "chart": {
+            "$ref": "#/components/schemas/ChartSpec"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "type": {
+            "const": "chart_recommended",
+            "default": "chart_recommended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chart"
+        ],
+        "title": "ChartRecommended",
+        "type": "object"
+      },
+      "ChartSpec": {
+        "description": "The chart the UI should draw, and whether rules, the LLM or the safe default chose it.",
+        "properties": {
+          "series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Categorical column splitting series.",
+            "title": "Series"
+          },
+          "source": {
+            "enum": [
+              "rules",
+              "llm",
+              "default"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "table",
+              "single_value",
+              "line",
+              "bar",
+              "histogram",
+              "scatter"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Column on the x axis (or binned values).",
+            "title": "X"
+          },
+          "y": {
+            "description": "Numeric value columns.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Y",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "source"
+        ],
+        "title": "ChartSpec",
+        "type": "object"
+      },
+      "ConversationCreated": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ConversationCreated",
+        "type": "object"
+      },
+      "CostEstimated": {
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "EXPLAIN total cost; null when EXPLAIN failed.",
+            "title": "Cost"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "type": {
+            "const": "cost_estimated",
+            "default": "cost_estimated",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cost",
+          "needs_approval"
+        ],
+        "title": "CostEstimated",
+        "type": "object"
+      },
+      "Done": {
+        "properties": {
+          "chart": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the run failed or was blocked.",
+            "title": "Error"
+          },
+          "row_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Count"
+          },
+          "rows": {
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AgentStatus"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "truncated": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Truncated"
+          },
+          "type": {
+            "const": "done",
+            "default": "done",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "status"
+        ],
+        "title": "Done",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "app_db": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "App Db",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "app_db"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "MeResponse": {
+        "properties": {
+          "auth_method": {
+            "title": "Auth Method",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "auth_method"
+        ],
+        "title": "MeResponse",
+        "type": "object"
+      },
+      "QueryExecuted": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "row_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Count"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "truncated": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Truncated"
+          },
+          "type": {
+            "const": "query_executed",
+            "default": "query_executed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "QueryExecuted",
+        "type": "object"
+      },
+      "RunError": {
+        "properties": {
+          "code": {
+            "enum": [
+              "provider_error",
+              "internal_error"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "RunError",
+        "type": "object"
+      },
+      "RunRequest": {
+        "properties": {
+          "conversation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Continue this conversation (follow-up questions).",
+            "title": "Conversation Id"
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "RunRequest",
+        "type": "object"
+      },
+      "RunStarted": {
+        "properties": {
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "type": {
+            "const": "run_started",
+            "default": "run_started",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "RunStarted",
+        "type": "object"
+      },
+      "SchemaRetrieved": {
+        "properties": {
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "tables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "type": {
+            "const": "schema_retrieved",
+            "default": "schema_retrieved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tables"
+        ],
+        "title": "SchemaRetrieved",
+        "type": "object"
+      },
+      "SqlGenerated": {
+        "properties": {
+          "repair": {
+            "description": "0 for the first draft, n for the n-th repair.",
+            "title": "Repair",
+            "type": "integer"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "sql": {
+            "title": "Sql",
+            "type": "string"
+          },
+          "type": {
+            "const": "sql_generated",
+            "default": "sql_generated",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql",
+          "repair"
+        ],
+        "title": "SqlGenerated",
+        "type": "object"
+      },
+      "SqlValidated": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Normalized SQL when ok (LIMIT enforced).",
+            "title": "Sql"
+          },
+          "type": {
+            "const": "sql_validated",
+            "default": "sql_validated",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "reason"
+        ],
+        "title": "SqlValidated",
+        "type": "object"
+      },
+      "Summarized": {
+        "properties": {
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "type": {
+            "const": "summarized",
+            "default": "summarized",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary"
+        ],
+        "title": "Summarized",
+        "type": "object"
+      },
+      "TokenResponse": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "token_type": {
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_in"
+        ],
+        "title": "TokenResponse",
+        "type": "object"
+      },
+      "TurnOut": {
+        "properties": {
+          "clarification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "row_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Count"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          }
+        },
+        "required": [
+          "question",
+          "task",
+          "sql",
+          "columns",
+          "row_count",
+          "clarification"
+        ],
+        "title": "TurnOut",
+        "type": "object"
+      },
+      "Understood": {
+        "properties": {
+          "answerable": {
+            "title": "Answerable",
+            "type": "boolean"
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification"
+          },
+          "seq": {
+            "default": 0,
+            "description": "Position in the stream, from 1.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The question made precise.",
+            "title": "Task"
+          },
+          "type": {
+            "const": "understood",
+            "default": "understood",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answerable"
+        ],
+        "title": "Understood",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "description": "Key from /auth/api-keys",
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      },
+      "HTTPBearer": {
+        "description": "Access token from POST /auth/token",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Ask your database in plain English. Safely.",
+    "title": "Quarry API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/auth/api-keys": {
+      "get": {
+        "operationId": "list_api_keys_auth_api_keys_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApiKeyInfo"
+                  },
+                  "title": "Response List Api Keys Auth Api Keys Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List Api Keys",
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_key_auth_api_keys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Create Api Key",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/api-keys/{key_id}": {
+      "delete": {
+        "operationId": "revoke_api_key_auth_api_keys__key_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Revoke Api Key",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "me_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/token": {
+      "post": {
+        "description": "Exchange email and password for a short-lived access token.",
+        "operationId": "login_auth_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/conversations": {
+      "post": {
+        "operationId": "create_conversation_conversations_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Create Conversation",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/conversations/{conversation_id}/turns": {
+      "get": {
+        "description": "The latest turns of one of the caller's conversations, oldest first.",
+        "operationId": "list_turns_conversations__conversation_id__turns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TurnOut"
+                  },
+                  "title": "Response List Turns Conversations  Conversation Id  Turns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List Turns",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Return 200 when the app DB answers, 503 otherwise.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/runs": {
+      "post": {
+        "description": "Run a question and stream every agent step; ends with `done` (or `error`).",
+        "operationId": "ask_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "discriminator": {
+                          "mapping": {
+                            "approval_decided": "#/components/schemas/ApprovalDecided",
+                            "approval_required": "#/components/schemas/ApprovalRequired",
+                            "chart_recommended": "#/components/schemas/ChartRecommended",
+                            "cost_estimated": "#/components/schemas/CostEstimated",
+                            "done": "#/components/schemas/Done",
+                            "error": "#/components/schemas/RunError",
+                            "query_executed": "#/components/schemas/QueryExecuted",
+                            "run_started": "#/components/schemas/RunStarted",
+                            "schema_retrieved": "#/components/schemas/SchemaRetrieved",
+                            "sql_generated": "#/components/schemas/SqlGenerated",
+                            "sql_validated": "#/components/schemas/SqlValidated",
+                            "summarized": "#/components/schemas/Summarized",
+                            "understood": "#/components/schemas/Understood"
+                          },
+                          "propertyName": "type"
+                        },
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/RunStarted"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Understood"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SchemaRetrieved"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SqlGenerated"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SqlValidated"
+                          },
+                          {
+                            "$ref": "#/components/schemas/CostEstimated"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ApprovalDecided"
+                          },
+                          {
+                            "$ref": "#/components/schemas/QueryExecuted"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ChartRecommended"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Summarized"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ApprovalRequired"
+                          },
+                          {
+                            "$ref": "#/components/schemas/RunError"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Done"
+                          }
+                        ],
+                        "title": "Streamitem Ask Runs Post"
+                      },
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Ask",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{run_id}/approval": {
+      "post": {
+        "description": "Approve, reject or edit a paused run and stream the rest of it.",
+        "operationId": "decide_runs__run_id__approval_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "discriminator": {
+                          "mapping": {
+                            "approval_decided": "#/components/schemas/ApprovalDecided",
+                            "approval_required": "#/components/schemas/ApprovalRequired",
+                            "chart_recommended": "#/components/schemas/ChartRecommended",
+                            "cost_estimated": "#/components/schemas/CostEstimated",
+                            "done": "#/components/schemas/Done",
+                            "error": "#/components/schemas/RunError",
+                            "query_executed": "#/components/schemas/QueryExecuted",
+                            "run_started": "#/components/schemas/RunStarted",
+                            "schema_retrieved": "#/components/schemas/SchemaRetrieved",
+                            "sql_generated": "#/components/schemas/SqlGenerated",
+                            "sql_validated": "#/components/schemas/SqlValidated",
+                            "summarized": "#/components/schemas/Summarized",
+                            "understood": "#/components/schemas/Understood"
+                          },
+                          "propertyName": "type"
+                        },
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/RunStarted"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Understood"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SchemaRetrieved"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SqlGenerated"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SqlValidated"
+                          },
+                          {
+                            "$ref": "#/components/schemas/CostEstimated"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ApprovalDecided"
+                          },
+                          {
+                            "$ref": "#/components/schemas/QueryExecuted"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ChartRecommended"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Summarized"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ApprovalRequired"
+                          },
+                          {
+                            "$ref": "#/components/schemas/RunError"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Done"
+                          }
+                        ],
+                        "title": "Streamitem Decide Runs  Run Id  Approval Post"
+                      },
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Decide",
+        "tags": [
+          "runs"
+        ]
+      }
+    }
+  }
+}

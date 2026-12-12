@@ -95,7 +95,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
 - [x] **T13 [core] Streaming API** — SSE endpoint emitting each agent step as typed events.
   - Done when: events typed in OpenAPI; client receives ordered step events incl. errors and approval-needed.
 
-- [ ] **T14 [core] Web base and chat UI** — Next.js, login, typed API client, chat with live step timeline
+- [x] **T14 [core] Web base and chat UI** — Next.js, login, typed API client, chat with live step timeline
   (schema used, SQL, validation, retries).
   - Done when: user logs in, asks a question, and sees steps stream live; client generated from OpenAPI.
 
