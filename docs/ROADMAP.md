@@ -75,7 +75,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: end-to-end graph runs with the fake provider in tests, including a repair path and a
     blocked-SQL path.
 
-- [ ] **T09 [core] Human-in-the-loop approval** — graph interrupt with a Postgres checkpointer when cost
+- [x] **T09 [core] Human-in-the-loop approval** — graph interrupt with a Postgres checkpointer when cost
   exceeds a threshold; approve / reject / edit-and-run; resumable.
   - Done when: a run pauses above threshold, survives process restart, and resumes on each decision (tested).
 

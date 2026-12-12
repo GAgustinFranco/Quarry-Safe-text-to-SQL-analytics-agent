@@ -11,7 +11,13 @@ from quarry_api.agent.prompts import block
 from quarry_api.catalog.retrieval import SchemaRetriever, build_catalog
 from quarry_api.providers.embeddings import FakeEmbedder
 from quarry_api.providers.fake import FakeLLM
-from quarry_api.sql.executor import ErrorKind, ExecutionError, ExecutionLimits, QueryResult
+from quarry_api.sql.executor import (
+    CostEstimate,
+    ErrorKind,
+    ExecutionError,
+    ExecutionLimits,
+    QueryResult,
+)
 from quarry_api.sql.validator import Verdict
 
 QUESTION = "How many customers do we have?"
@@ -20,12 +26,29 @@ OK_RESULT = QueryResult(columns=("customers",), rows=[(42,)], truncated=None, el
 
 
 class ScriptedExecutor:
-    """Pops one outcome per call: a QueryResult to return or an ExecutionError to raise."""
+    """Pops one outcome per call: a QueryResult to return or an ExecutionError to raise.
 
-    def __init__(self, outcomes: Sequence[QueryResult | ExecutionError]) -> None:
+    EXPLAIN pops from `costs` (a total cost or an ExecutionError); defaults to a cheap plan.
+    """
+
+    def __init__(
+        self,
+        outcomes: Sequence[QueryResult | ExecutionError],
+        costs: Sequence[float | ExecutionError] = (),
+    ) -> None:
         self.limits = ExecutionLimits(max_rows=100)
         self._outcomes = list(outcomes)
+        self._costs = list(costs)
         self.executed: list[str] = []
+        self.explained: list[str] = []
+
+    async def explain_async(self, verdict: Verdict) -> CostEstimate:
+        assert verdict.ok and verdict.sql is not None
+        self.explained.append(verdict.sql)
+        cost = self._costs.pop(0) if self._costs else 10.0
+        if isinstance(cost, ExecutionError):
+            raise cost
+        return CostEstimate(total_cost=cost, startup_cost=0.0, plan_rows=1, node_type="Limit")
 
     async def execute_async(self, verdict: Verdict) -> QueryResult:
         assert verdict.ok and verdict.sql is not None

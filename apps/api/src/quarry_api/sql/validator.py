@@ -125,6 +125,10 @@ class Verdict:
     tables: tuple[str, ...] = ()
     limit: int | None = None
 
+    def __post_init__(self) -> None:
+        # Checkpoint serializers round-trip tuples as lists; keep the declared type.
+        object.__setattr__(self, "tables", tuple(self.tables))
+
 
 class _Rejected(Exception):
     def __init__(self, violation: Violation, reason: str) -> None:
