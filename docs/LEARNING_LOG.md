@@ -104,3 +104,10 @@ and one likely interview question with a short answer.
 - API fix: the Postgres checkpointer stores StrEnum `status` as plain JSON strings, so `is AgentStatus.ANSWERED` failed and `done` lost rows/chart; `get_run_state` now revives the enum (in-memory saver hid it).
 - Trade-off: "Edit & re-run" sends the edited SQL as a follow-up question, keeping one path through validator, cost gate and read-only executor; a direct-SQL endpoint would be exact but a second path to secure and audit.
 - Q: Why guard CSV cells starting with `=`, `+`, `-`, `@`? A: Spreadsheets execute them as formulas (CSV injection); prefixing `'` neutralizes them while real negative numbers stay numeric.
+
+## T16 — Bring-your-own database
+- Concepts: `ANALYTICS_SOURCE=external` reuses the read-only connection settings with an explicit `ANALYTICS_ALLOWED_TABLES`; `check_read_only` inspects the role (attributes, write-capable predefined roles, CREATE on DB/schemas, table/column/sequence write grants, allow-listed tables readable) via `has_*_privilege` without writing anything.
+- Fail closed: the agent graph and catalog refresh refuse a role that fails; `GET /datasource` feeds a web banner with failures and warnings (live queries, data sent to the LLM provider).
+- Trade-off: config-driven (env vars) instead of per-user connections in the UI: no credential storage or per-user pools to secure, but one source per deployment.
+- Q: Why check privileges instead of trying a write? A: A probe write could succeed and change user data; privilege functions answer the same question with zero side effects, and READ ONLY transactions stay as a second layer.
+

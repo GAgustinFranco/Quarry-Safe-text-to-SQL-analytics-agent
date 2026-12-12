@@ -103,7 +103,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   re-run, approval modal, CSV export, error states.
   - Done when: all result features work against the local API; error and empty states handled.
 
-- [ ] **T16 [opt] Bring-your-own database** — connect an external Postgres with read-only credentials, clear
+- [x] **T16 [opt] Bring-your-own database** — connect an external Postgres with read-only credentials, clear
   warnings, same safety layer.
   - Done when: external connection validated as read-only; same validator/executor applied.
 

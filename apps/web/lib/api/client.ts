@@ -9,6 +9,7 @@ export const API_PREFIX = "/api";
 export type RunRequest = components["schemas"]["RunRequest"];
 export type TokenResponse = components["schemas"]["TokenResponse"];
 export type ApprovalDecision = components["schemas"]["ApprovalDecision"];
+export type DataSource = components["schemas"]["DataSourceResponse"];
 
 export class ApiError extends Error {
   constructor(
@@ -51,6 +52,13 @@ export function createApi({ getToken, baseUrl = API_PREFIX, fetch }: ApiOptions)
   return {
     async login(email: string, password: string): Promise<TokenResponse> {
       const { data, error, response } = await client.POST("/auth/token", { body: { email, password } });
+      if (!data) throw new ApiError(response.status, errorMessage(response.status, error));
+      return data;
+    },
+
+    /** The analytics database the agent queries, with its safety warnings. */
+    async datasource(): Promise<DataSource> {
+      const { data, error, response } = await client.GET("/datasource");
       if (!data) throw new ApiError(response.status, errorMessage(response.status, error));
       return data;
     },

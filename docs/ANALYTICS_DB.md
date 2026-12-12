@@ -66,3 +66,32 @@ so privileges are what actually block writes (tested). Integration tests:
 
 Known limitation: PostgreSQL lets every role read `pg_catalog`/`information_schema` metadata (names,
 not data of restricted tables). Blocking catalog access in generated SQL is the validator's job (T05).
+
+## Bring your own database (`ANALYTICS_SOURCE=external`)
+
+Point the read-only settings (`ANALYTICS_DB_HOST/PORT/NAME/READONLY_USER/READONLY_PASSWORD`,
+`ANALYTICS_DB_SSLMODE`) at your Postgres and list the tables the agent may query in
+`ANALYTICS_ALLOWED_TABLES` (unqualified `public` tables, required). Create a dedicated role, ideally
+on a read replica:
+
+```sql
+CREATE ROLE quarry_readonly LOGIN PASSWORD '...' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+GRANT CONNECT ON DATABASE mydb TO quarry_readonly;
+GRANT USAGE ON SCHEMA public TO quarry_readonly;
+GRANT SELECT ON sales, regions TO quarry_readonly;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;          -- default before PostgreSQL 15
+ALTER ROLE quarry_readonly SET default_transaction_read_only = on;
+ALTER ROLE quarry_readonly SET statement_timeout = '15s';
+```
+
+Check it with `uv run python -m quarry_api.analytics.datasource` (exit code 1 on failure), then run
+the catalog refresh. The check (`analytics/datasource.py`) only reads role attributes and privilege
+functions. It fails on superuser/CREATEDB/CREATEROLE/REPLICATION/BYPASSRLS, membership in
+`pg_write_all_data` or the server-file/program roles, CREATE on the database or any schema, any
+table/column write grant, writable sequences, or an allow-listed table the role cannot SELECT. A
+missing read-only default, timeout or TEMP revoke is a warning. The agent and the catalog refresh
+refuse a failing role (fail closed, also for the demo DB), and `GET /datasource` feeds the web banner
+that shows failures and warnings. The same validator, cost gate and read-only executor apply.
+
+Warnings shown for every external DB: queries hit the live database, and schema metadata,
+low-cardinality text values and result rows are sent to the configured LLM provider.
