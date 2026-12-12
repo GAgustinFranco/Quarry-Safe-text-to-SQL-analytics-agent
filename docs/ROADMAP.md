@@ -65,7 +65,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: integration tests prove writes fail, timeouts abort, caps truncate; cost estimate returned;
     DB errors mapped to short, LLM-friendly messages.
 
-- [ ] **T07 [core] Schema retrieval** — hybrid (vector + keyword) selection of relevant tables/columns.
+- [x] **T07 [core] Schema retrieval** — hybrid (vector + keyword) selection of relevant tables/columns.
   - Done when: retrieval returns top tables/columns with FK-connected tables; recall metric against gold
     queries is computed and reported.
 

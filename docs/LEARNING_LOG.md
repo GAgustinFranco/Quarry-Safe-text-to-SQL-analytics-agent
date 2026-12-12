@@ -47,3 +47,10 @@ and one likely interview question with a short answer.
 - `EXPLAIN (FORMAT JSON)` gives planner cost/rows without running the query (input for the T09 approval gate); DB errors mapped by SQLSTATE to stable kinds + short messages (primary line only, truncated) with a `repairable` flag.
 - Trade-off: a fresh connection per query (simple, no shared session state) costs ~ms of connect latency; the role's CONNECTION LIMIT caps concurrency instead of a pool.
 - Q: Why a read-only transaction if the role has no write grants? A: Defense in depth: tests run the executor as the admin user and writes still fail with 25006, so a grant mistake alone cannot cause damage.
+
+## T07 — Schema retrieval
+- Concepts: hybrid ranking over one doc per table/column: cosine on embeddings + BM25 on normalized tokens (identifier parts, folded plurals), merged with Reciprocal Rank Fusion (`1/(60+rank)`), so no score calibration between rankers; table score = best of its own doc and its columns.
+- Top-2 matched tables + one-hop FK neighbours (cap 4), join edges and PK/FK columns always kept; `render()` gives compact schema text for the prompt; `load_catalog` refuses a catalog embedded with another model (content hash check).
+- Eval: 24 question + gold SQL pairs; gold tables/columns extracted with sqlglot. Fake embedder: table recall 100%, column recall 97.4%, 3.83 tables/question (`python -m quarry_api.catalog.retrieval_eval`).
+- Trade-off: optimizing for recall (a missing table makes correct SQL impossible) over precision (extra tables only cost tokens); defaults tuned on a small gold set, so revisit with the T17 dataset.
+- Q: Why fuse ranks instead of adding scores? A: Cosine and BM25 live on different, query-dependent scales; RRF only uses positions, so it is robust and needs no tuning weights.
