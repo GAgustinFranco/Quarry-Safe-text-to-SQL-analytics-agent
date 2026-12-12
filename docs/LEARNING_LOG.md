@@ -34,3 +34,9 @@ and one likely interview question with a short answer.
 - Structured output: JSON mode + JSON Schema in the prompt, Pydantic validates, one re-ask with the validation errors; `Usage` (tokens, latency, attempts, USD) recorded per call, logged without prompts or keys.
 - Trade-off: no native per-vendor schema enforcement (portable, Pydantic is the single source of truth) at the cost of an occasional extra call.
 - Q: Why jitter in backoff? A: Without it, clients that failed together retry together (thundering herd) and hit the rate limit again; randomizing spreads retries out.
+
+## T05 — SQL safety validator
+- Concepts: sqlglot AST (Postgres dialect) + `walk()`/`find_all()` policy checks: one statement, SELECT/set-op root, deny DML nodes anywhere (data-modifying CTEs, `SELECT INTO`, `FOR UPDATE`, unparsed `Command`), table allow-list with Postgres CTE scoping, system schemas and `reg*` casts blocked.
+- Functions: sqlglot types known functions; unknown ones (`exp.Anonymous`) must be on an allow-list, with explicit denials (`pg_*`, `lo_*`, `dblink`, `set_config`, ...); comments rejected at token level; LIMIT injected/lowered on the root, non-literal limits replaced.
+- Trade-off: allow-list for unknown functions is safer but may reject a legit function; the typed verdict reason lets the repair loop rewrite instead of failing.
+- Q: Why execute the regenerated SQL instead of the original string? A: What you validated is exactly what runs; parser differentials (comments, whitespace, casing, quoting) can't smuggle anything past the AST checks.

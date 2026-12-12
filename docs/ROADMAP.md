@@ -56,7 +56,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: provider chosen by env var; 429/5xx retried with exponential backoff + jitter (tested with
     mocked httpx); structured output validated by Pydantic; usage recorded per call; fake is deterministic.
 
-- [ ] **T05 [core] SQL safety validator (sqlglot)** — all rules from Security model item 2.
+- [x] **T05 [core] SQL safety validator (sqlglot)** — all rules from Security model item 2.
   - Done when: large adversarial test suite passes (stacked statements, comments, dangerous functions,
     data-modifying CTEs, catalog access, case/whitespace tricks); returns a typed verdict with reason.
 
