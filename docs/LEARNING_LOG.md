@@ -67,3 +67,9 @@ and one likely interview question with a short answer.
 - Checkpoint serde: strict msgpack allow-list of our state types (a tampered row cannot revive arbitrary classes); tuples come back as lists, so `Verdict`/`QueryResult` coerce in `__post_init__`.
 - Trade-off: EXPLAIN cost is a planner estimate (fast, no execution) not real runtime; the threshold (100k, typical queries < 5k) catches cross joins but can misjudge with stale statistics.
 - Q: Why persist the paused run instead of keeping it in memory? A: Approval may take minutes or hours; a deploy or crash must not lose it, and any API replica can resume it by thread id.
+
+## T10 — Chart recommendation
+- Concepts: each column gets a kind (temporal/numeric/categorical) from its values; a first-match rule table maps the shape to a Pydantic `ChartSpec` (table, single_value, line, bar, histogram; scatter/series via LLM). A `chart` node runs between execute and summarize.
+- LLM fallback only when no rule matches (e.g. time + category + measure, >25 categories). It sees column names and kinds only, never row values; its choice is re-checked against the kinds, and any mismatch or provider error degrades to a table.
+- Trade-off: rules are cheap, instant and testable but rigid (no pie, no dual axis); the LLM covers the long tail at the cost of one extra call, only for ambiguous shapes.
+- Q: Why not let the LLM pick every chart? A: Most results have an obvious chart; rules make that deterministic, free and unit-testable, and keep data out of prompts.

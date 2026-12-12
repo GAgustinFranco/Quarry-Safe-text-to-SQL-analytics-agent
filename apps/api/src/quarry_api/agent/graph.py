@@ -5,6 +5,9 @@ understand -> retrieve -> generate -> validate -> [estimate -> approve] -> execu
                                         |   v                                 v
                                         +-- repair <--------------------------+  (max `max_repairs`)
 
+`chart` runs between execute and summarize: it picks a chart from the result shape with
+deterministic rules and asks the LLM only when the shape is ambiguous (see `agent/chart.py`).
+
 With `approval_threshold` set, `estimate` runs EXPLAIN and `approve` pauses the run (LangGraph
 `interrupt`) when the planner cost exceeds it. A checkpointer persists the paused state, so the run
 resumes after a process restart with `resume_agent(graph, thread_id, decision)`: approve, reject,
@@ -29,6 +32,7 @@ from langgraph.types import Command, interrupt
 from pydantic import BaseModel, Field, model_validator
 
 from quarry_api.agent import prompts
+from quarry_api.agent.chart import ChartSpec, recommend_chart
 from quarry_api.analytics.seed import ALLOWED_TABLES
 from quarry_api.catalog.retrieval import RetrievedSchema
 from quarry_api.providers.base import LLMProvider, Message, ProviderError, Usage
@@ -97,6 +101,7 @@ class AgentState(TypedDict, total=False):
     approval: ApprovalRequest | None  # the request a human must decide on, if over the threshold
     decision: str  # last human decision: approve | reject | edit
     result: QueryResult
+    chart: ChartSpec
     error: str  # latest error, fed back to `repair`
     repairs: int
     summary: str
@@ -261,6 +266,10 @@ def build_graph(
             return _db_failure(state, verdict.sql, exc)
         return {"result": result, "attempts": [Attempt(verdict.sql, "ok")]}
 
+    async def chart(state: AgentState) -> AgentState:
+        spec, usages = await recommend_chart(state["result"], state["task"], deps.llm)
+        return {"chart": spec, "usages": usages}
+
     async def summarize(state: AgentState) -> AgentState:
         result, sql = state["result"], state["verdict"].sql or ""
         messages = prompts.summarize_messages(
@@ -287,6 +296,7 @@ def build_graph(
     graph.add_node("approve", approve)
     graph.add_node("execute", execute)
     graph.add_node("repair", repair)
+    graph.add_node("chart", chart)
     graph.add_node("summarize", summarize)
 
     graph.add_edge(START, "understand")
@@ -299,6 +309,7 @@ def build_graph(
     graph.add_conditional_edges("estimate", _after_estimate)
     graph.add_conditional_edges("approve", _unless_done("execute"))
     graph.add_conditional_edges("execute", _after_execute)
+    graph.add_edge("chart", "summarize")
     graph.add_edge("summarize", END)
     return graph.compile(checkpointer=checkpointer)
 
@@ -370,4 +381,4 @@ def _after_estimate(state: AgentState) -> str:
 def _after_execute(state: AgentState) -> str:
     if "status" in state:
         return END
-    return "summarize" if "result" in state else "repair"
+    return "chart" if "result" in state else "repair"
