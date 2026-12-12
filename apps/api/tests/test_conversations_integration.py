@@ -1,69 +1,78 @@
 """ConversationStore on the real app DB, inside a transaction that is rolled back."""
 
 import uuid
-from collections.abc import AsyncIterator
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-import quarry_api.conversations  # noqa: F401  (registers its tables on Base.metadata)
 from quarry_api.agent import Turn
 from quarry_api.agent.conversation import MAX_CONTEXT_TURNS
-from quarry_api.catalog.models import Base
-from quarry_api.config import Settings
+from quarry_api.auth import AuthStore
 from quarry_api.conversations import ConversationNotFound, ConversationStore
-from quarry_api.db import create_engine, ping
 
 pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session() -> AsyncIterator[AsyncSession]:
-    engine = create_engine(Settings(environment="test", app_db_connect_timeout_s=2))
-    if not await ping(engine):
-        await engine.dispose()
-        pytest.skip("app DB not reachable (run `docker compose up -d app-db`)")
-    async with engine.connect() as conn:
-        transaction = await conn.begin()
-        tables = [Base.metadata.tables[n] for n in ("conversations", "conversation_turns")]
-        await conn.run_sync(lambda sync: Base.metadata.create_all(sync, tables=tables))
-        async with AsyncSession(bind=conn, join_transaction_mode="create_savepoint") as s:
-            yield s
-        await transaction.rollback()
-    await engine.dispose()
+async def user_id(db_session: AsyncSession) -> uuid.UUID:
+    return (
+        await AuthStore(db_session).create_user("owner@example.com", "correct horse battery")
+    ).id
 
 
-async def test_store_returns_the_latest_turns_oldest_first(session: AsyncSession) -> None:
+@pytest.fixture
+def session(db_session: AsyncSession) -> AsyncSession:
+    return db_session
+
+
+async def test_store_returns_the_latest_turns_oldest_first(
+    session: AsyncSession, user_id: uuid.UUID
+) -> None:
     store = ConversationStore(session)
-    conversation_id = await store.create()
-    assert await store.history(conversation_id) == []
+    conversation_id = await store.create(user_id)
+    assert await store.history(conversation_id, user_id=user_id) == []
 
     turns = [
         Turn(question=f"q{i}", task=f"t{i}", sql=f"SELECT {i}", columns=("a", "b"), row_count=i)
         for i in range(5)
     ]
     for turn in turns:
-        await store.append(conversation_id, turn)
-    await store.append(conversation_id, Turn(question="vague", clarification="Which period?"))
+        await store.append(conversation_id, turn, user_id=user_id)
+    await store.append(
+        conversation_id, Turn(question="vague", clarification="Which period?"), user_id=user_id
+    )
 
-    history = await store.history(conversation_id)
+    history = await store.history(conversation_id, user_id=user_id)
 
     assert len(history) == MAX_CONTEXT_TURNS
     assert history == [turns[3], turns[4], Turn(question="vague", clarification="Which period?")]
-    assert await store.history(conversation_id, limit=10) == [*turns, history[-1]]
+    assert await store.history(conversation_id, user_id=user_id, limit=10) == [*turns, history[-1]]
 
 
-async def test_conversations_are_isolated(session: AsyncSession) -> None:
+async def test_conversations_are_isolated(session: AsyncSession, user_id: uuid.UUID) -> None:
     store = ConversationStore(session)
-    first, second = await store.create(), await store.create()
-    await store.append(first, Turn(question="only in first"))
+    first, second = await store.create(user_id), await store.create(user_id)
+    await store.append(first, Turn(question="only in first"), user_id=user_id)
 
-    assert await store.history(second) == []
+    assert await store.history(second, user_id=user_id) == []
 
 
-async def test_unknown_conversation_is_rejected(session: AsyncSession) -> None:
+async def test_unknown_conversation_is_rejected(session: AsyncSession, user_id: uuid.UUID) -> None:
     store = ConversationStore(session)
     with pytest.raises(ConversationNotFound):
-        await store.history(uuid.uuid4())
+        await store.history(uuid.uuid4(), user_id=user_id)
     with pytest.raises(ConversationNotFound):
-        await store.append(uuid.uuid4(), Turn(question="q"))
+        await store.append(uuid.uuid4(), Turn(question="q"), user_id=user_id)
+
+
+async def test_another_users_conversation_looks_missing(
+    session: AsyncSession, user_id: uuid.UUID
+) -> None:
+    store = ConversationStore(session)
+    conversation_id = await store.create(user_id)
+    intruder = await AuthStore(session).create_user("intruder@example.com", "another long secret")
+
+    with pytest.raises(ConversationNotFound):
+        await store.history(conversation_id, user_id=intruder.id)
+    with pytest.raises(ConversationNotFound):
+        await store.append(conversation_id, Turn(question="q"), user_id=intruder.id)

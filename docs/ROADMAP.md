@@ -87,7 +87,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   results ("now only for 2025"), small context to save tokens.
   - Done when: follow-up rewrites previous SQL correctly in tests; context size bounded.
 
-- [ ] **T12 [core] Auth and audit log** — JWT, users, API keys; audit log of every request (question, SQL,
+- [x] **T12 [core] Auth and audit log** — JWT, users, API keys; audit log of every request (question, SQL,
   status, blocked reason, cost estimate, approver, latency, tokens).
   - Done when: protected endpoints require auth; every request (incl. blocked) writes an audit row; no
     secrets logged (tested).

@@ -7,7 +7,9 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from quarry_api import __version__
+from quarry_api.auth.routes import router as auth_router
 from quarry_api.config import Settings, get_settings
+from quarry_api.conversations import router as conversations_router
 from quarry_api.db import create_engine
 from quarry_api.health import router as health_router
 from quarry_api.logging_config import configure_logging
@@ -37,4 +39,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.middleware("http")(request_context_middleware)
     app.include_router(health_router)
+    app.include_router(auth_router)
+    app.include_router(conversations_router)
     return app

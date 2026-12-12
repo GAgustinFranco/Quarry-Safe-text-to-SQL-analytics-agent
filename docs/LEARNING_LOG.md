@@ -79,3 +79,10 @@ and one likely interview question with a short answer.
 - Bounded context: last 3 turns, fields clipped, oldest dropped until it fits 2,000 chars; row values and LLM summaries are never kept (untrusted, token-heavy). Later nodes only see the standalone task.
 - Trade-off: a fixed recent window is cheap and predictable but forgets older turns; an LLM-written running summary would remember more at the cost of an extra call per turn and a new injection surface.
 - Q: Why not reuse the LangGraph thread (checkpointer) as the conversation? A: Thread state carries per-run keys (status, verdict, result) that would leak into the next run; a separate small history keeps runs independent and the prompt size fixed.
+
+## T12 — Auth and audit log
+- Concepts: scrypt password hashes (salted, constant-time compare, dummy verify for unknown emails); short-lived HS256 JWTs decoded with a pinned algorithm list (no `alg=none`/confusion); API keys of 256 random bits stored only as SHA-256; one `get_principal` dependency accepts Bearer or `X-API-Key` and returns the same generic 401.
+- Audit: `audited_run` wraps `run_agent`/`resume_agent` and writes the row in `finally` (answered, blocked, failed or crashed), in its own session so a rolled-back request cannot drop it; it keeps question, final SQL, status, blocked reason, cost, approver/decision, latency and token totals, never credentials, prompts or rows (exceptions recorded by type only).
+- Ownership: conversations get `user_id`; another user's conversation is a 404 like a missing one. Engine uses `hide_parameters=True` so DB errors never echo hashes or questions (mutation-checked test).
+- Trade-off: stateless JWTs need no lookup to verify but cannot be revoked early; a short TTL plus an `is_active` check per request bounds that, while API keys (revocable rows) cover long-lived scripts.
+- Q: Why SHA-256 for API keys but scrypt for passwords? A: Keys are high-entropy random strings, so brute force is infeasible and a fast hash allows an indexed lookup; passwords are guessable, so they need a slow, salted, memory-hard hash.

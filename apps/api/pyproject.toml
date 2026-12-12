@@ -14,6 +14,7 @@ dependencies = [
     "pgvector>=0.3",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.6",
+    "pyjwt>=2.10",
     "sqlalchemy[asyncio]>=2.0.36",
     "sqlglot>=30.40.0",
     "uvicorn[standard]>=0.32",
@@ -43,7 +44,7 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S311"]
+"tests/**" = ["S101", "S105", "S106", "S311"]  # asserts, fixed test credentials, fake randomness
 
 [tool.mypy]
 python_version = "3.12"

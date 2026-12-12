@@ -5,13 +5,14 @@ from pathlib import Path
 from typing import Literal
 
 from psycopg.conninfo import make_conninfo
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
 # Repo root .env (apps/api/src/quarry_api/config.py -> repo root), then a local one.
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _ENV_FILES = (_REPO_ROOT / ".env", Path(".env"))
+DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me"  # noqa: S105 - placeholder, refused in prod
 
 
 class Settings(BaseSettings):
@@ -64,6 +65,17 @@ class Settings(BaseSettings):
     llm_output_cost_per_mtok: float = Field(default=0.0, ge=0)
     gemini_api_key: SecretStr = SecretStr("")
     groq_api_key: SecretStr = SecretStr("")
+
+    # Auth: HS256 signing key for access tokens (the dev default is refused in prod).
+    jwt_secret: SecretStr = SecretStr(DEV_JWT_SECRET)
+    jwt_ttl_minutes: int = Field(default=60, ge=1, le=24 * 60)
+
+    @model_validator(mode="after")
+    def _real_secret_in_prod(self) -> "Settings":
+        secret = self.jwt_secret.get_secret_value()
+        if self.environment == "prod" and (secret == DEV_JWT_SECRET or len(secret) < 32):
+            raise ValueError("JWT_SECRET must be set to a random value of 32+ characters in prod")
+        return self
 
     def analytics_conninfo(self, *, admin: bool = False) -> str:
         """psycopg conninfo for the analytics DB (read-only role unless admin=True)."""
