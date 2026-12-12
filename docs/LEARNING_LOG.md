@@ -40,3 +40,10 @@ and one likely interview question with a short answer.
 - Functions: sqlglot types known functions; unknown ones (`exp.Anonymous`) must be on an allow-list, with explicit denials (`pg_*`, `lo_*`, `dblink`, `set_config`, ...); comments rejected at token level; LIMIT injected/lowered on the root, non-literal limits replaced.
 - Trade-off: allow-list for unknown functions is safer but may reject a legit function; the typed verdict reason lets the repair loop rewrite instead of failing.
 - Q: Why execute the regenerated SQL instead of the original string? A: What you validated is exactly what runs; parser differentials (comments, whitespace, casing, quoting) can't smuggle anything past the AST checks.
+
+## T06 — Safe executor
+- Concepts: per-query transaction with `SET TRANSACTION READ ONLY` + `set_config('statement_timeout', ..., true)` (SET LOCAL) on top of the read-only role; only a passing `Verdict` runs; `cursor.stream()` (extended protocol) makes the server reject stacked statements.
+- Caps: rows streamed one by one, stopped at a row count or serialized-byte budget; leaving the stream cancels the query, so a huge cross join returns 10 rows fast instead of filling memory.
+- `EXPLAIN (FORMAT JSON)` gives planner cost/rows without running the query (input for the T09 approval gate); DB errors mapped by SQLSTATE to stable kinds + short messages (primary line only, truncated) with a `repairable` flag.
+- Trade-off: a fresh connection per query (simple, no shared session state) costs ~ms of connect latency; the role's CONNECTION LIMIT caps concurrency instead of a pool.
+- Q: Why a read-only transaction if the role has no write grants? A: Defense in depth: tests run the executor as the admin user and writes still fail with 25006, so a grant mistake alone cannot cause damage.

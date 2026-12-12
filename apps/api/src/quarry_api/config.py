@@ -40,6 +40,10 @@ class Settings(BaseSettings):
         default="quarry_readonly", pattern=r"^[a-z_][a-z0-9_]+$"
     )
     analytics_db_readonly_password: SecretStr = SecretStr("quarry_readonly")
+    # Per-query execution limits for agent SQL (the role's 15s statement_timeout is the backstop).
+    query_timeout_ms: int = Field(default=5_000, ge=100, le=15_000)
+    query_max_rows: int = Field(default=1_000, ge=1, le=100_000)
+    query_max_result_bytes: int = Field(default=1_000_000, ge=1_000, le=50_000_000)
 
     # Embeddings for the schema catalog: deterministic fake (tests/CI) or a local Ollama model.
     embedding_provider: Literal["fake", "ollama"] = "fake"
