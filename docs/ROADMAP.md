@@ -69,7 +69,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: retrieval returns top tables/columns with FK-connected tables; recall metric against gold
     queries is computed and reported.
 
-- [ ] **T08 [core] Agent graph (LangGraph)** — nodes: clarify/understand, retrieve schema, generate SQL,
+- [x] **T08 [core] Agent graph (LangGraph)** — nodes: clarify/understand, retrieve schema, generate SQL,
   validate, execute, repair (max 3 attempts, error fed back), summarize; typed shared state; every node
   calls our provider layer.
   - Done when: end-to-end graph runs with the fake provider in tests, including a repair path and a

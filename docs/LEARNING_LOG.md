@@ -54,3 +54,9 @@ and one likely interview question with a short answer.
 - Eval: 24 question + gold SQL pairs; gold tables/columns extracted with sqlglot. Fake embedder: table recall 100%, column recall 97.4%, 3.83 tables/question (`python -m quarry_api.catalog.retrieval_eval`).
 - Trade-off: optimizing for recall (a missing table makes correct SQL impossible) over precision (extra tables only cost tokens); defaults tuned on a small gold set, so revisit with the T17 dataset.
 - Q: Why fuse ranks instead of adding scores? A: Cosine and BM25 live on different, query-dependent scales; RRF only uses positions, so it is robust and needs no tuning weights.
+
+## T08 — Agent graph (LangGraph)
+- Concepts: `StateGraph` over a typed `TypedDict` state; nodes return partial updates, `Annotated[list, operator.add]` reducers accumulate attempts/usages; conditional edges route understand → retrieve → generate → validate → execute → summarize, with validate/execute looping to repair (max 3) and feeding back the validator reason or DB error.
+- Dependencies (LLM, retriever, executor) are bound into node closures via `AgentDeps` with Protocols, so tests swap in `FakeLLM` and a scripted executor; every LLM call goes through `complete_structured`/`LLMProvider`, and only a passing `Verdict` reaches the executor.
+- Trade-off: hand-written node functions instead of a prebuilt ReAct agent: more code, but deterministic control flow, bounded LLM calls (≤ 6 per question) and every safety gate is a fixed node the model cannot skip.
+- Q: Why a graph instead of letting the LLM call tools freely? A: Safety steps (validate before execute, repair budget) must be enforced by code, not by the model; the graph also gives step events for streaming and checkpoints for human approval.
