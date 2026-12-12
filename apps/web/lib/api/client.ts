@@ -8,6 +8,7 @@ export const API_PREFIX = "/api";
 
 export type RunRequest = components["schemas"]["RunRequest"];
 export type TokenResponse = components["schemas"]["TokenResponse"];
+export type ApprovalDecision = components["schemas"]["ApprovalDecision"];
 
 export class ApiError extends Error {
   constructor(
@@ -63,6 +64,18 @@ export function createApi({ getToken, baseUrl = API_PREFIX, fetch }: ApiOptions)
     /** Start a run and yield its events as they arrive. HTTP errors before the stream throw ApiError. */
     async *streamRun(body: RunRequest, signal?: AbortSignal): AsyncGenerator<AgentEvent> {
       const { data, error, response } = await client.POST("/runs", { body, parseAs: "stream", signal });
+      if (!response.ok || !data) throw new ApiError(response.status, errorMessage(response.status, error));
+      yield* readEventStream(data);
+    },
+
+    /** Approve, reject or edit a run paused for approval and yield the rest of its events. */
+    async *decide(runId: string, body: ApprovalDecision, signal?: AbortSignal): AsyncGenerator<AgentEvent> {
+      const { data, error, response } = await client.POST("/runs/{run_id}/approval", {
+        params: { path: { run_id: runId } },
+        body,
+        parseAs: "stream",
+        signal,
+      });
       if (!response.ok || !data) throw new ApiError(response.status, errorMessage(response.status, error));
       yield* readEventStream(data);
     },
