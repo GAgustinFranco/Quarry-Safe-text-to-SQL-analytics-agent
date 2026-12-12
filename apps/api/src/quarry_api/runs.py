@@ -7,7 +7,8 @@ run belongs to the caller (others get 404, like a missing one) before the stream
 one audit row when the stream ends, whatever the outcome.
 
 The production graph (configured LLM, stored schema catalog, read-only executor, Postgres
-checkpointer) is built on the first run and reused; tests override `get_graph`.
+checkpointer) is built on the first run and reused; tests override `get_graph`. It is never built
+on an analytics role that fails the read-only check, demo or bring-your-own (fail closed).
 """
 
 import asyncio
@@ -39,6 +40,12 @@ from quarry_api.agent import (
 from quarry_api.agent.checkpoint import postgres_checkpointer
 from quarry_api.agent.events import AgentEvent, RunError, RunStarted, final_events, step_event
 from quarry_api.agent.graph import AgentGraph
+from quarry_api.analytics.datasource import (
+    DataSourceInfo,
+    UnsafeDataSource,
+    ensure_read_only,
+    inspect_datasource_async,
+)
 from quarry_api.audit import AuditContext, AuditLog, AuditScope, audit_scope
 from quarry_api.auth.routes import CurrentPrincipal
 from quarry_api.auth.store import Principal
@@ -63,6 +70,13 @@ class AgentRuntime:
         self._lock = asyncio.Lock()
         self._stack = AsyncExitStack()
         self._graph: AgentGraph | None = None
+        self._datasource: DataSourceInfo | None = None
+
+    async def datasource(self) -> DataSourceInfo:
+        """The analytics source and its read-only report, checked once and cached."""
+        if self._datasource is None:
+            self._datasource = await inspect_datasource_async(self._settings)
+        return self._datasource
 
     async def graph(self) -> AgentGraph:
         async with self._lock:
@@ -76,6 +90,8 @@ class AgentRuntime:
 
     async def _build(self) -> AgentGraph:
         settings = self._settings
+        source = await self.datasource()
+        ensure_read_only(source)
         client = await self._stack.enter_async_context(create_http_client(settings))
         embedder = create_embedder(settings, client)
         async with self._sessionmaker() as session:
@@ -87,12 +103,14 @@ class AgentRuntime:
             llm=create_llm(settings, client),
             retriever=SchemaRetriever(catalog, embedder),
             executor=SafeExecutor.from_settings(settings),
+            allowed_tables=source.allowed_tables,
             approval_threshold=settings.approval_cost_threshold,
         )
         return build_graph(deps, checkpointer)
 
     async def aclose(self) -> None:
         self._graph = None
+        self._datasource = None  # re-checked on the next build (e.g. after fixing grants)
         await self._stack.aclose()
         self._stack = AsyncExitStack()
 
@@ -101,6 +119,12 @@ async def get_graph(request: Request) -> AgentGraph:
     runtime: AgentRuntime = request.app.state.agent
     try:
         return await runtime.graph()
+    except UnsafeDataSource:
+        logger.exception("analytics role failed the read-only check")
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Agent disabled: the analytics database role is not read-only",
+        ) from None
     except Exception:
         logger.exception("agent graph could not be built")
         raise HTTPException(

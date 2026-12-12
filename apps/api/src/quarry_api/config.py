@@ -1,5 +1,6 @@
 """Application settings loaded from environment variables (and an optional .env file)."""
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -12,6 +13,8 @@ from sqlalchemy.engine import URL
 # Repo root .env (apps/api/src/quarry_api/config.py -> repo root), then a local one.
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _ENV_FILES = (_REPO_ROOT / ".env", Path(".env"))
+# Unquoted lower-case identifiers only: what the validator's allow-list compares against.
+_TABLE_NAME = re.compile(r"[a-z_][a-z0-9_$]{0,62}")
 DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me"  # noqa: S105 - placeholder, refused in prod
 
 
@@ -32,6 +35,14 @@ class Settings(BaseSettings):
     app_db_connect_timeout_s: float = Field(default=5.0, gt=0, le=60)
 
     # Analytics DB: the admin user only seeds; the agent connects as the read-only role.
+    # "external" = bring-your-own Postgres: the read-only credentials below point at it, the
+    # allow-list must be explicit, and the role is verified read-only before the agent uses it.
+    analytics_source: Literal["demo", "external"] = "demo"
+    # Comma-separated public tables the agent may query (external only; demo uses seed.py's list).
+    analytics_allowed_tables: str = ""
+    analytics_db_sslmode: Literal["disable", "prefer", "require", "verify-ca", "verify-full"] = (
+        "prefer"
+    )
     analytics_db_host: str = "localhost"
     analytics_db_port: int = Field(default=5433, ge=1, le=65535)
     analytics_db_name: str = "quarry_analytics"
@@ -77,6 +88,23 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET must be set to a random value of 32+ characters in prod")
         return self
 
+    @model_validator(mode="after")
+    def _explicit_allow_list_for_external(self) -> "Settings":
+        if self.analytics_source != "external":
+            return self
+        if not self.external_allowed_tables:
+            raise ValueError("ANALYTICS_ALLOWED_TABLES is required when ANALYTICS_SOURCE=external")
+        bad = [t for t in self.external_allowed_tables if not _TABLE_NAME.fullmatch(t)]
+        if bad:
+            raise ValueError(f"invalid table names in ANALYTICS_ALLOWED_TABLES: {bad}")
+        return self
+
+    @property
+    def external_allowed_tables(self) -> tuple[str, ...]:
+        """The parsed ANALYTICS_ALLOWED_TABLES list (lower-cased, unique, in order)."""
+        names = (name.strip().lower() for name in self.analytics_allowed_tables.split(","))
+        return tuple(dict.fromkeys(name for name in names if name))
+
     def analytics_conninfo(self, *, admin: bool = False) -> str:
         """psycopg conninfo for the analytics DB (read-only role unless admin=True)."""
         if admin:
@@ -90,6 +118,7 @@ class Settings(BaseSettings):
             user=user,
             password=password.get_secret_value(),
             connect_timeout=5,
+            sslmode=self.analytics_db_sslmode,
         )
 
     def app_db_conninfo(self) -> str:

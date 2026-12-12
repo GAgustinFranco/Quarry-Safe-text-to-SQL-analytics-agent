@@ -385,6 +385,57 @@
         "title": "CostEstimated",
         "type": "object"
       },
+      "DataSourceResponse": {
+        "properties": {
+          "allowed_tables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Tables",
+            "type": "array"
+          },
+          "database": {
+            "title": "Database",
+            "type": "string"
+          },
+          "failures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "demo",
+              "external"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "read_only": {
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "database",
+          "allowed_tables",
+          "read_only",
+          "warnings",
+          "failures"
+        ],
+        "title": "DataSourceResponse",
+        "type": "object"
+      },
       "Done": {
         "properties": {
           "chart": {
@@ -1393,6 +1444,36 @@
         "summary": "List Turns",
         "tags": [
           "conversations"
+        ]
+      }
+    },
+    "/datasource": {
+      "get": {
+        "description": "Describe the analytics source; `read_only=false` means the agent is disabled.",
+        "operationId": "datasource_datasource_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Datasource",
+        "tags": [
+          "datasource"
         ]
       }
     },

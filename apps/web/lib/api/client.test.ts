@@ -26,6 +26,14 @@ describe("createApi", () => {
     expect(seen[0].headers.get("Authorization")).toBeNull();
   });
 
+  it("reads the data source with its warnings", async () => {
+    const body = { kind: "external", database: "shop", allowed_tables: ["sales"], read_only: true, warnings: ["w"], failures: [] };
+    const { api, seen } = setup(() => json(200, body));
+    await expect(api.datasource()).resolves.toEqual(body);
+    expect(seen[0].url).toBe("http://api.test/datasource");
+    expect(seen[0].headers.get("Authorization")).toBe("Bearer tok");
+  });
+
   it("raises ApiError with the API detail", async () => {
     const { api } = setup(() => json(401, { detail: "Invalid credentials" }), null);
     await expect(api.login("u@x.io", "bad")).rejects.toEqual(new ApiError(401, "Invalid credentials"));

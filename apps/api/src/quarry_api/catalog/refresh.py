@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
 
-from quarry_api.analytics.seed import ALLOWED_TABLES
+from quarry_api.analytics.datasource import allowed_tables, ensure_read_only, inspect_datasource
 from quarry_api.catalog.introspect import ColumnInfo, TableInfo, introspect
 from quarry_api.catalog.models import CatalogColumn, CatalogForeignKey, CatalogTable
 from quarry_api.config import Settings, get_settings
@@ -175,8 +175,10 @@ def _sync_foreign_keys(table: CatalogTable, info: TableInfo) -> None:
 
 
 def _snapshot(settings: Settings) -> list[TableInfo]:
+    # Same gate as the agent: never read (and embed) a source whose role is not read-only.
+    ensure_read_only(inspect_datasource(settings))
     with psycopg.connect(settings.analytics_conninfo()) as conn:
-        return introspect(conn, ALLOWED_TABLES)
+        return introspect(conn, allowed_tables(settings))
 
 
 async def run(settings: Settings) -> RefreshStats:

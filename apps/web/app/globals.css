@@ -95,3 +95,6 @@ table.data .null { color: var(--muted); font-style: italic; }
 .modal { width: min(720px, 92vw); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
 .modal::backdrop { background: rgba(0, 0, 0, 0.35); }
 .modal p { margin: 0 0 0.5rem; }
+.datasource { margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--warn); border-left-width: 4px; border-radius: 6px; background: var(--card); }
+.datasource.unsafe { border-color: var(--error); }
+.datasource ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }

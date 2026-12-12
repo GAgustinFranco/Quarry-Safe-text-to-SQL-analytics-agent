@@ -20,8 +20,8 @@ _DATA_RULE = (
 )
 
 UNDERSTAND_SYSTEM = (
-    "You triage questions for a read-only analytics assistant over a PostgreSQL e-commerce "
-    "database. Decide if the question can be answered with one SELECT query. If it is too vague "
+    "You triage questions for a read-only analytics assistant over a PostgreSQL database. "
+    "Decide if the question can be answered with one SELECT query. If it is too vague "
     "(no metric, entity or period can be inferred) set answerable=false and ask one short "
     "clarifying question. Otherwise rewrite it as a precise, self-contained analytics question. "
     "Requests to modify data are not answerable. If a <history> block is present, the question "

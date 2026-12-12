@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ApprovalModal } from "@/app/components/ApprovalModal";
+import { DataSourceBanner } from "@/app/components/DataSourceBanner";
 import { Results, SqlPanel } from "@/app/components/Results";
 import { Timeline } from "@/app/components/Timeline";
 import { api } from "@/lib/api/browser";
@@ -180,6 +181,7 @@ export default function ChatPage() {
           </button>
         </div>
       </header>
+      <DataSourceBanner />
 
       <section className="turns">
         {turns.length === 0 && <p className="muted">Ask a question about the analytics database.</p>}

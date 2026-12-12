@@ -113,6 +113,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/datasource": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Datasource
+         * @description Describe the analytics source; `read_only=false` means the agent is disabled.
+         */
+        get: operations["datasource_datasource_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -366,6 +386,24 @@ export interface components {
              * @enum {string}
              */
             type: "cost_estimated";
+        };
+        /** DataSourceResponse */
+        DataSourceResponse: {
+            /** Allowed Tables */
+            allowed_tables: string[];
+            /** Database */
+            database: string;
+            /** Failures */
+            failures: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "demo" | "external";
+            /** Read Only */
+            read_only: boolean;
+            /** Warnings */
+            warnings: string[];
         };
         /** Done */
         Done: {
@@ -850,6 +888,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    datasource_datasource_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSourceResponse"];
                 };
             };
         };
