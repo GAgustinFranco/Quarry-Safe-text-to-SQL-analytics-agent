@@ -60,3 +60,10 @@ and one likely interview question with a short answer.
 - Dependencies (LLM, retriever, executor) are bound into node closures via `AgentDeps` with Protocols, so tests swap in `FakeLLM` and a scripted executor; every LLM call goes through `complete_structured`/`LLMProvider`, and only a passing `Verdict` reaches the executor.
 - Trade-off: hand-written node functions instead of a prebuilt ReAct agent: more code, but deterministic control flow, bounded LLM calls (≤ 6 per question) and every safety gate is a fixed node the model cannot skip.
 - Q: Why a graph instead of letting the LLM call tools freely? A: Safety steps (validate before execute, repair budget) must be enforced by code, not by the model; the graph also gives step events for streaming and checkpoints for human approval.
+
+## T09 — Human-in-the-loop approval
+- Concepts: `estimate` runs EXPLAIN and `approve` calls LangGraph `interrupt()`; `AsyncPostgresSaver` (app DB) checkpoints state per `thread_id`, and `Command(resume=decision)` continues after a restart. The interrupted node re-runs from the top on resume, so side effects (EXPLAIN) live in the node before it.
+- Decisions: approve → execute; reject → `rejected`; edit → human SQL goes through `validate_sql` again (blocked if unsafe, never rewritten by the LLM). Repaired SQL is gated again.
+- Checkpoint serde: strict msgpack allow-list of our state types (a tampered row cannot revive arbitrary classes); tuples come back as lists, so `Verdict`/`QueryResult` coerce in `__post_init__`.
+- Trade-off: EXPLAIN cost is a planner estimate (fast, no execution) not real runtime; the threshold (100k, typical queries < 5k) catches cross joins but can misjudge with stale statistics.
+- Q: Why persist the paused run instead of keeping it in memory? A: Approval may take minutes or hours; a deploy or crash must not lose it, and any API replica can resume it by thread id.

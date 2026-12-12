@@ -4,9 +4,22 @@ from quarry_api.agent.graph import (
     AgentDeps,
     AgentState,
     AgentStatus,
+    ApprovalDecision,
+    ApprovalRequest,
     Attempt,
     build_graph,
+    resume_agent,
     run_agent,
 )
 
-__all__ = ["AgentDeps", "AgentState", "AgentStatus", "Attempt", "build_graph", "run_agent"]
+__all__ = [
+    "AgentDeps",
+    "AgentState",
+    "AgentStatus",
+    "ApprovalDecision",
+    "ApprovalRequest",
+    "Attempt",
+    "build_graph",
+    "resume_agent",
+    "run_agent",
+]

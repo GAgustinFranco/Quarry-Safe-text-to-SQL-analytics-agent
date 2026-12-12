@@ -1,3 +1,5 @@
+import asyncio
+import sys
 from collections.abc import AsyncIterator
 
 import pytest
@@ -6,6 +8,10 @@ from httpx import ASGITransport, AsyncClient
 
 from quarry_api.config import Settings
 from quarry_api.main import create_app
+
+if sys.platform == "win32":
+    # psycopg's async connections (LangGraph's Postgres checkpointer) need a selector loop.
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 @pytest.fixture

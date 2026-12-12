@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     query_timeout_ms: int = Field(default=5_000, ge=100, le=15_000)
     query_max_rows: int = Field(default=1_000, ge=1, le=100_000)
     query_max_result_bytes: int = Field(default=1_000_000, ge=1_000, le=50_000_000)
+    # EXPLAIN total cost above which a human must approve the query (typical queries: < 5k).
+    approval_cost_threshold: float = Field(default=100_000, gt=0)
 
     # Embeddings for the schema catalog: deterministic fake (tests/CI) or a local Ollama model.
     embedding_provider: Literal["fake", "ollama"] = "fake"
@@ -76,6 +78,17 @@ class Settings(BaseSettings):
             user=user,
             password=password.get_secret_value(),
             connect_timeout=5,
+        )
+
+    def app_db_conninfo(self) -> str:
+        """psycopg conninfo for the app DB (used by the agent's checkpointer)."""
+        return make_conninfo(
+            host=self.app_db_host,
+            port=self.app_db_port,
+            dbname=self.app_db_name,
+            user=self.app_db_user,
+            password=self.app_db_password.get_secret_value(),
+            connect_timeout=int(self.app_db_connect_timeout_s),
         )
 
     @property

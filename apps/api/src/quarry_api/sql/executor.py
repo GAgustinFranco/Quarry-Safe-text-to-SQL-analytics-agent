@@ -53,6 +53,11 @@ class QueryResult:
     truncated: Truncation | None
     elapsed_ms: float
 
+    def __post_init__(self) -> None:
+        # Checkpoint serializers round-trip tuples as lists; keep the declared types.
+        object.__setattr__(self, "columns", tuple(self.columns))
+        object.__setattr__(self, "rows", [tuple(row) for row in self.rows])
+
     @property
     def row_count(self) -> int:
         return len(self.rows)
