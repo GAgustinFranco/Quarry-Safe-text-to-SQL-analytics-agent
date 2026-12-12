@@ -86,3 +86,9 @@ and one likely interview question with a short answer.
 - Ownership: conversations get `user_id`; another user's conversation is a 404 like a missing one. Engine uses `hide_parameters=True` so DB errors never echo hashes or questions (mutation-checked test).
 - Trade-off: stateless JWTs need no lookup to verify but cannot be revoked early; a short TTL plus an `is_active` check per request bounds that, while API keys (revocable rows) cover long-lived scripts.
 - Q: Why SHA-256 for API keys but scrypt for passwords? A: Keys are high-entropy random strings, so brute force is infeasible and a fast hash allows an indexed lookup; passwords are guessable, so they need a slow, salted, memory-hard hash.
+
+## T13 — Streaming API (SSE)
+- Concepts: `POST /runs` and `POST /runs/{id}/approval` stream LangGraph `astream(stream_mode="updates")` as typed SSE events (Pydantic discriminated union on `type`, plus `seq`); FastAPI's native `EventSourceResponse` puts the union in OpenAPI as the `text/event-stream` item schema. Ends with `done` (any status, after `approval_required` when paused) or `error`.
+- Ownership/404s are checked in dependencies, before the 200 starts; run owner lives in checkpoint metadata (passed again on resume). `audit_scope` (base of `audited_run`) writes one row when the stream ends; the write is shielded so a disconnect still leaves it.
+- Trade-off: SSE is one-way, plain HTTP and proxy-friendly but needs a new POST per approval; WebSockets would allow one bidirectional session at the cost of more state and auth complexity.
+- Q: Why not `EventSource` in the browser? A: It only does GET without custom headers; the web client reads the POST stream with `fetch` and parses `data:` lines, keeping the bearer token out of URLs.

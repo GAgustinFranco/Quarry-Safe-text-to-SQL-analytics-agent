@@ -10,8 +10,11 @@ from quarry_api.agent.graph import (
     ApprovalRequest,
     Attempt,
     build_graph,
+    get_run_state,
     resume_agent,
     run_agent,
+    stream_agent,
+    stream_resume,
 )
 
 __all__ = [
@@ -24,9 +27,12 @@ __all__ = [
     "ChartSpec",
     "Turn",
     "build_graph",
+    "get_run_state",
     "recommend_chart",
     "render_history",
     "resume_agent",
     "run_agent",
+    "stream_agent",
+    "stream_resume",
     "turn_from_state",
 ]

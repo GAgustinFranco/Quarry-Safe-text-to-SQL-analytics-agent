@@ -23,7 +23,7 @@ LLM string. Nodes return partial state updates; `attempts` and `usages` accumula
 """
 
 import operator
-from collections.abc import Collection, Sequence
+from collections.abc import AsyncIterator, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated, Any, Literal, Protocol, TypedDict, cast
@@ -352,8 +352,65 @@ async def resume_agent(graph: AgentGraph, thread_id: str, decision: ApprovalDeci
     return _outcome(final)
 
 
-def _config(thread_id: str) -> RunnableConfig:
-    return {"configurable": {"thread_id": thread_id}}
+async def stream_agent(
+    graph: AgentGraph,
+    question: str,
+    *,
+    thread_id: str,
+    history: Sequence[Turn] = (),
+    metadata: Mapping[str, str] | None = None,
+) -> AsyncIterator[tuple[str, AgentState]]:
+    """Like `run_agent`, but yield `(node, update)` after each node as the run progresses.
+
+    `metadata` is stored with the run's checkpoints (e.g. its owner). The final or paused state is
+    read afterwards with `get_run_state` (a checkpointer is required).
+    """
+    start: AgentState = {"question": question, "history": render_history(history), "repairs": 0}
+    async for step in _stream(graph, start, _config(thread_id, metadata)):
+        yield step
+
+
+async def stream_resume(
+    graph: AgentGraph,
+    thread_id: str,
+    decision: ApprovalDecision,
+    *,
+    metadata: Mapping[str, str] | None = None,
+) -> AsyncIterator[tuple[str, AgentState]]:
+    """Like `resume_agent`, but yield `(node, update)` after each node.
+
+    Checkpoint metadata is per invocation: pass it again so later checkpoints keep it.
+    """
+    if not (await graph.aget_state(_config(thread_id))).interrupts:
+        raise ValueError(f"run {thread_id!r} is not waiting for approval")
+    config = _config(thread_id, metadata)
+    async for step in _stream(graph, Command(resume=decision.model_dump()), config):
+        yield step
+
+
+async def get_run_state(graph: AgentGraph, thread_id: str) -> tuple[AgentState, dict[str, Any]]:
+    """The latest state of a run (AWAITING_APPROVAL while paused) and its checkpoint metadata."""
+    snapshot = await graph.aget_state(_config(thread_id))
+    state = cast(AgentState, dict(snapshot.values))
+    if snapshot.interrupts:
+        state["status"] = AgentStatus.AWAITING_APPROVAL
+    return state, dict(snapshot.metadata or {})
+
+
+async def _stream(
+    graph: AgentGraph, start: AgentState | Command[Any], config: RunnableConfig
+) -> AsyncIterator[tuple[str, AgentState]]:
+    async for chunk in graph.astream(start, config, stream_mode="updates"):
+        for node, update in chunk.items():
+            if node != "__interrupt__":  # the pause itself shows in `get_run_state`
+                yield node, cast(AgentState, update or {})
+
+
+def _config(thread_id: str, metadata: Mapping[str, str] | None = None) -> RunnableConfig:
+    config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
+    if metadata:
+        config["metadata"] = dict(metadata)
+    return config
 
 
 def _outcome(final: dict[str, Any]) -> AgentState:

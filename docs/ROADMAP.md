@@ -92,7 +92,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: protected endpoints require auth; every request (incl. blocked) writes an audit row; no
     secrets logged (tested).
 
-- [ ] **T13 [core] Streaming API** — SSE endpoint emitting each agent step as typed events.
+- [x] **T13 [core] Streaming API** — SSE endpoint emitting each agent step as typed events.
   - Done when: events typed in OpenAPI; client receives ordered step events incl. errors and approval-needed.
 
 - [ ] **T14 [core] Web base and chat UI** — Next.js, login, typed API client, chat with live step timeline
