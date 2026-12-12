@@ -92,3 +92,9 @@ and one likely interview question with a short answer.
 - Ownership/404s are checked in dependencies, before the 200 starts; run owner lives in checkpoint metadata (passed again on resume). `audit_scope` (base of `audited_run`) writes one row when the stream ends; the write is shielded so a disconnect still leaves it.
 - Trade-off: SSE is one-way, plain HTTP and proxy-friendly but needs a new POST per approval; WebSockets would allow one bidirectional session at the cost of more state and auth complexity.
 - Q: Why not `EventSource` in the browser? A: It only does GET without custom headers; the web client reads the POST stream with `fetch` and parses `data:` lines, keeping the bearer token out of URLs.
+
+## T14 — Web base and chat UI
+- Concepts: Next.js App Router client pages (login, chat); typed client = `openapi-typescript` types from a dumped `openapi.json` (`npm run openapi`) + `openapi-fetch`; the SSE `itemSchema` is not typed by the generator, so the event union is assembled from generated component schemas and a test keeps it in sync with the spec.
+- The POST stream is read with `fetch` + a small incremental `data:` parser (chunk-split events, comments, unknown types skipped); a pure `buildTimeline` maps events (ordered by `seq`) to steps: schema, SQL, validation, retries.
+- Trade-off: a Next.js `/api` rewrite keeps the browser same-origin (no CORS, no API change) but adds a proxy hop; CORS would allow calling the API directly at the cost of an origin allow-list to maintain.
+- Q: Why keep the JWT in sessionStorage, not localStorage? A: It dies with the tab and is not shared across tabs; both are readable by XSS, so a short TTL plus an httpOnly-cookie BFF would be the next hardening step.
