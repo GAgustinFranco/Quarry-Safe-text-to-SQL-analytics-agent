@@ -35,7 +35,7 @@ input { padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius:
 .chat header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; }
 .chat .actions { display: flex; gap: 0.5rem; }
 .turns { flex: 1; display: grid; gap: 1rem; align-content: start; }
-.turn { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
+.turn { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
 .question { font-weight: 600; margin: 0 0 0.75rem; }
 .ask { position: sticky; bottom: 0; display: flex; gap: 0.5rem; padding: 1rem 0; background: var(--bg); }
 .ask input { flex: 1; }
@@ -57,3 +57,41 @@ input { padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius:
 .sql { margin: 0.4rem 0 0; padding: 0.6rem; background: #f1f1ec; border-radius: 6px; overflow-x: auto; }
 .outcome { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
 .outcome p { margin: 0.4rem 0 0; }
+
+h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.small { font-size: 0.85rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+.row .push { margin-left: auto; }
+button.danger { color: var(--error); border-color: var(--error); }
+.outcome.blocked, .outcome.failed, .outcome.error, .outcome.rejected { border-top-color: var(--error); }
+
+.results { margin-top: 0.75rem; }
+.toolbar { margin-top: 0; }
+.segmented { display: inline-flex; }
+.segmented button { border-radius: 0; }
+.segmented button:first-child { border-radius: 6px 0 0 6px; }
+.segmented button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+.segmented button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chart { margin-top: 0.6rem; background: #fff; }
+.hero { margin-top: 0.6rem; padding: 1rem 0; }
+.hero-value { font-size: 2.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.empty { margin: 0.75rem 0 0; padding: 0.75rem; border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); }
+
+.table-wrap { margin-top: 0.6rem; max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+table.data { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+table.data th, table.data td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+table.data th { position: sticky; top: 0; background: #f1f1ec; font-weight: 600; }
+table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
+table.data .null { color: var(--muted); font-style: italic; }
+
+.sql-details { margin-top: 0.75rem; }
+.sql-details summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+.sql-editor {
+  display: block; width: 100%; margin-top: 0.4rem; padding: 0.6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: #f1f1ec; font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.85rem; resize: vertical;
+}
+
+.modal { width: min(720px, 92vw); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
+.modal::backdrop { background: rgba(0, 0, 0, 0.35); }
+.modal p { margin: 0 0 0.5rem; }

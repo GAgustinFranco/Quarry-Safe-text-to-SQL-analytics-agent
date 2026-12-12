@@ -99,7 +99,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   (schema used, SQL, validation, retries).
   - Done when: user logs in, asks a question, and sees steps stream live; client generated from OpenAPI.
 
-- [ ] **T15 [core] Web results** — data table, Recharts charts from the chart spec, SQL viewer/editor with
+- [x] **T15 [core] Web results** — data table, Recharts charts from the chart spec, SQL viewer/editor with
   re-run, approval modal, CSV export, error states.
   - Done when: all result features work against the local API; error and empty states handled.
 

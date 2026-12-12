@@ -392,6 +392,8 @@ async def get_run_state(graph: AgentGraph, thread_id: str) -> tuple[AgentState, 
     """The latest state of a run (AWAITING_APPROVAL while paused) and its checkpoint metadata."""
     snapshot = await graph.aget_state(_config(thread_id))
     state = cast(AgentState, dict(snapshot.values))
+    if "status" in state:  # the Postgres saver stores str values as JSON: revive the enum
+        state["status"] = AgentStatus(state["status"])
     if snapshot.interrupts:
         state["status"] = AgentStatus.AWAITING_APPROVAL
     return state, dict(snapshot.metadata or {})

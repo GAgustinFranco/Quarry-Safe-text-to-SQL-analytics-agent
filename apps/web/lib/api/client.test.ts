@@ -49,6 +49,23 @@ describe("createApi", () => {
     await expect(run.next()).rejects.toMatchObject({ status: 503, message: "Agent unavailable" });
   });
 
+  it("posts an approval decision and streams the rest of the run", async () => {
+    const sse = 'data: {"type":"approval_decided","seq":2,"decision":"edit","sql":"SELECT 2"}\n\n';
+    const { api, seen } = setup(
+      () => new Response(sse, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+    );
+    const types: string[] = [];
+    for await (const e of api.decide("run-1", { action: "edit", sql: "SELECT 2" })) types.push(e.type);
+    expect(types).toEqual(["approval_decided"]);
+    expect(seen[0].url).toBe("http://api.test/runs/run-1/approval");
+    expect(await seen[0].json()).toEqual({ action: "edit", sql: "SELECT 2" });
+  });
+
+  it("raises ApiError when the run is not waiting for approval", async () => {
+    const { api } = setup(() => json(409, { detail: "Run is not waiting for approval" }));
+    await expect(api.decide("r", { action: "approve" }).next()).rejects.toMatchObject({ status: 409 });
+  });
+
   it("creates a conversation", async () => {
     const { api } = setup(() => json(201, { id: "c1" }));
     await expect(api.createConversation()).resolves.toBe("c1");

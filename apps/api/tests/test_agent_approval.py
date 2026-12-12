@@ -6,6 +6,8 @@ import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from types import SimpleNamespace
+from typing import cast
 
 import pytest
 from catalog_fixtures import SNAPSHOT
@@ -30,10 +32,12 @@ from quarry_api.agent import (
     Attempt,
     ChartSpec,
     build_graph,
+    get_run_state,
     resume_agent,
     run_agent,
 )
 from quarry_api.agent.checkpoint import make_serializer
+from quarry_api.agent.events import Done, final_events
 from quarry_api.agent.graph import AgentGraph
 from quarry_api.catalog.retrieval import SchemaRetriever, build_catalog
 from quarry_api.providers.base import Usage
@@ -214,3 +218,25 @@ def test_serializer_does_not_revive_unlisted_types() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         assert serde.loads_typed(serde.dumps_typed(NotAllowed(1))) == {"x": 1}
+
+
+class StoredGraph:
+    """A graph whose checkpoint holds `status` as a plain string, as AsyncPostgresSaver returns it
+    (it stores str channel values inline as JSON, so a StrEnum comes back as str)."""
+
+    def __init__(self, values: dict[str, object]) -> None:
+        self.values = values
+
+    async def aget_state(self, config: object) -> SimpleNamespace:
+        return SimpleNamespace(values=self.values, interrupts=(), metadata={"user_id": "u"})
+
+
+async def test_stored_run_state_restores_the_status_enum() -> None:
+    chart = ChartSpec(type="single_value", y=["customers"], source="rules")
+    graph = StoredGraph({"status": "answered", "result": OK_RESULT, "chart": chart})
+    state, metadata = await get_run_state(cast(AgentGraph, graph), "stored")
+
+    assert state["status"] is AgentStatus.ANSWERED
+    assert metadata == {"user_id": "u"}
+    done = final_events("stored", state)[-1]
+    assert isinstance(done, Done) and done.rows and done.chart == chart

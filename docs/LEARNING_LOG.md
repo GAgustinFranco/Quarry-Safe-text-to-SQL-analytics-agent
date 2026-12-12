@@ -98,3 +98,9 @@ and one likely interview question with a short answer.
 - The POST stream is read with `fetch` + a small incremental `data:` parser (chunk-split events, comments, unknown types skipped); a pure `buildTimeline` maps events (ordered by `seq`) to steps: schema, SQL, validation, retries.
 - Trade-off: a Next.js `/api` rewrite keeps the browser same-origin (no CORS, no API change) but adds a proxy hop; CORS would allow calling the API directly at the cost of an origin allow-list to maintain.
 - Q: Why keep the JWT in sessionStorage, not localStorage? A: It dies with the tab and is not shared across tabs; both are readable by XSS, so a short TTL plus an httpOnly-cookie BFF would be the next hardening step.
+
+## T15 — Web results
+- Concepts: pure `buildChart` maps the agent's chart spec + rows to Recharts models (Decimal strings to numbers, series pivot, Sturges histogram, table fallback past 8 series); `toCsv` is RFC 4180 with a formula-injection guard since data values are untrusted; approval modal resumes via `POST /runs/{id}/approval`, its events shifted past the turn's `seq`.
+- API fix: the Postgres checkpointer stores StrEnum `status` as plain JSON strings, so `is AgentStatus.ANSWERED` failed and `done` lost rows/chart; `get_run_state` now revives the enum (in-memory saver hid it).
+- Trade-off: "Edit & re-run" sends the edited SQL as a follow-up question, keeping one path through validator, cost gate and read-only executor; a direct-SQL endpoint would be exact but a second path to secure and audit.
+- Q: Why guard CSV cells starting with `=`, `+`, `-`, `@`? A: Spreadsheets execute them as formulas (CSV injection); prefixing `'` neutralizes them while real negative numbers stay numeric.
