@@ -1,8 +1,10 @@
 """Audit log: one row per agent request (a question or an approval decision), blocked ones included.
 
 `audited_run` wraps `run_agent` / `resume_agent`: it times the call and writes the row in `finally`,
-so a run that is blocked, fails or raises is recorded too. Each row is committed in its own
-session, so rolling back the request's transaction never drops it.
+so a run that is blocked, fails or raises is recorded too. Streamed runs use `audit_scope` (which
+`audited_run` is built on) and set the final state once the stream ends; a client that disconnects
+mid-stream is recorded as an error. Each row is committed in its own session, so rolling back the
+request's transaction never drops it.
 
 Stored: who asked (user id, auth method, request id), the question, the final SQL, the status, the
 blocked reason or error, the EXPLAIN cost estimate, the approver and decision, latency and LLM
@@ -11,11 +13,13 @@ token totals. Never stored: credentials, prompts, result rows or summaries.
 
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
+import anyio
 from sqlalchemy import BigInteger, DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -118,22 +122,43 @@ class AuditLog:
             await session.commit()
 
 
-async def audited_run(
-    log: AuditLog, ctx: AuditContext, run: Callable[[], Awaitable[AgentState]]
-) -> AgentState:
-    """Await `run` and write its audit row, whatever the outcome; exceptions propagate."""
-    start = time.perf_counter()
+@dataclass
+class AuditScope:
+    """Holds the run's final (or paused) state until the scope closes; set it when known.
+
+    `failure` records an error the caller handled itself (e.g. reported to a stream client).
+    """
+
     state: AgentState | None = None
     failure: BaseException | None = None
+
+
+@asynccontextmanager
+async def audit_scope(log: AuditLog, ctx: AuditContext) -> AsyncIterator[AuditScope]:
+    """Time the block and write one audit row when it exits, whatever the outcome."""
+    start = time.perf_counter()
+    scope = AuditScope()
+    failure: BaseException | None = None
     try:
-        state = await run()
-        return state
+        yield scope
     except BaseException as exc:
         failure = exc
         raise
     finally:
         elapsed = (time.perf_counter() - start) * 1000
-        await log.write(entry_from_state(ctx, state, elapsed, exc=failure))
+        entry = entry_from_state(ctx, scope.state, elapsed, exc=failure or scope.failure)
+        # Shielded: a cancelled request (client gone) must still leave its audit row.
+        with anyio.CancelScope(shield=True):
+            await log.write(entry)
+
+
+async def audited_run(
+    log: AuditLog, ctx: AuditContext, run: Callable[[], Awaitable[AgentState]]
+) -> AgentState:
+    """Await `run` and write its audit row, whatever the outcome; exceptions propagate."""
+    async with audit_scope(log, ctx) as scope:
+        scope.state = await run()
+        return scope.state
 
 
 def _blocked_reason(state: AgentState) -> str | None:

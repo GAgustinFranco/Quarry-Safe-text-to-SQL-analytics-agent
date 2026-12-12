@@ -1,4 +1,4 @@
-"""FastAPI app factory. Run with: uvicorn quarry_api.main:create_app --factory"""
+"""FastAPI app factory. Run with `uv run python -m quarry_api.serve` (selector loop on Windows)."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -14,11 +14,14 @@ from quarry_api.db import create_engine
 from quarry_api.health import router as health_router
 from quarry_api.logging_config import configure_logging
 from quarry_api.middleware import request_context_middleware
+from quarry_api.runs import AgentRuntime
+from quarry_api.runs import router as runs_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
+    await app.state.agent.aclose()
     await app.state.engine.dispose()
 
 
@@ -36,9 +39,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    app.state.agent = AgentRuntime(settings, app.state.sessionmaker)
 
     app.middleware("http")(request_context_middleware)
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(conversations_router)
+    app.include_router(runs_router)
     return app
