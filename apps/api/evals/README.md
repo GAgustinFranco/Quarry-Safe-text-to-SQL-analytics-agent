@@ -136,6 +136,52 @@ nullable or points to a `{question}` placeholder). Imported `checks` are stored 
 metrics, compare, the blind comparator and the `assay-gate` CI gate work unchanged. Execution
 matching stays in the system under test (it owns the database), so Assay needs no SQL check.
 
+## Ablations (T21)
+
+`quarry_api/evals/ablations.py` runs the harness once per agent configuration on the same items
+and LLM, writes one `execution_accuracy.{json,md}` per variant (each exportable to Assay as its
+own run, for paired CIs with `assay_compare.py`) and a side-by-side `ablations.{json,md}`.
+
+```bash
+uv run python -m quarry_api.evals.ablations                    # all variants, configured LLM
+uv run python -m quarry_api.evals.ablations --oracle --variant baseline --variant few_shot
+```
+
+| Variant | What changes against production |
+|---|---|
+| `baseline` | Production: hybrid schema retrieval (top 2 tables + FK neighbours), up to 3 repairs, zero-shot. |
+| `no_retrieval` | `FullSchema`: every table, column and join of the catalog in every generation prompt. |
+| `no_repair` | `max_repairs = 0`: the first rejected or failing SQL ends the run (blocked / failed). |
+| `few_shot` | `AgentDeps.examples = prompts.DEMO_EXAMPLES`: 3 demo-DB question -> SQL pairs appended to the generation system prompt (not in the eval sets; a test checks it). Off in production: they only fit the demo schema. |
+
+Extra metric: **schema recall**, the share of items whose generation prompt held every table the
+gold SQL reads (CTE names excluded). Tokens count every LLM call of the run.
+
+Results on 2026-12-13, all 113 items, demo DB. Only offline models exist locally, so the
+**accuracy columns are not a model result**: the oracle LLM answers with the gold SQL whatever the
+prompt (100% everywhere, no repairs needed), and the plain fake LLM fails `understand` on every
+item (0% everywhere). What these runs do measure is model-independent: prompt size and schema
+recall. Fake "tokens" are whitespace words, a lower bound of real BPE tokens.
+
+| Variant | Exec. accuracy (oracle) | Schema recall | Input tok / item | Δ input tok | Output tok / item | Cost (USD) |
+|---|---:|---:|---:|---:|---:|---:|
+| `baseline` | 100.0% (n/a) | 96.5% | 621 | — | 42 | 0 |
+| `no_retrieval` | 100.0% (n/a) | 100.0% | 770 | +24.0% | 42 | 0 |
+| `no_repair` | 100.0% (n/a) | 96.5% | 621 | +0.0% | 42 | 0 |
+| `few_shot` | 100.0% (n/a) | 96.5% | 769 | +23.8% | 42 | 0 |
+
+Reading it:
+
+- Retrieval trims about a fifth of the input on the 7-table demo schema, at the price of 4 items
+  (3.5%) whose prompt misses a table the gold SQL needs (fake hash embedder: only the BM25 half
+  of the hybrid ranker carries signal here). The saving grows with the schema; the recall loss is
+  the risk to weigh against it with a real model and embedder.
+- Few-shot costs about as much input as the full schema (~150 words per item, every request).
+- The repair loop has no cost when the first SQL is right; its accuracy gain and extra calls only
+  show with a model that makes mistakes. `tests/test_ablations.py` checks the mechanics with a
+  scripted LLM whose first SQL is always rejected: 100% with repairs, 0% (all blocked) without.
+- Real accuracy and cost deltas (and paired CIs via Assay) need real models: T22.
+
 ## Spider / BIRD subset: licenses and attribution
 
 The 13 adapted items reuse the *question patterns* of the two benchmarks (for example Spider's

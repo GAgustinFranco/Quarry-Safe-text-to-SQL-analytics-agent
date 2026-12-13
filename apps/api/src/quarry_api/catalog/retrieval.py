@@ -269,6 +269,39 @@ def rrf(rankings: Sequence[Sequence[int]], size: int, k: int = RRF_K) -> list[fl
     return fused
 
 
+class FullSchema:
+    """Every table, column and join of the catalog, whatever the question (T21 ablation)."""
+
+    def __init__(self, catalog: SchemaCatalog) -> None:
+        fks = tuple(fk for table in catalog.tables for fk in table.foreign_keys)
+        self._schema = RetrievedSchema(
+            tuple(
+                RetrievedTable(
+                    t.name,
+                    t.description,
+                    1.0,
+                    False,
+                    tuple(
+                        RetrievedColumn(
+                            c.name,
+                            c.data_type,
+                            c.is_primary_key,
+                            c.description,
+                            c.sample_values,
+                            1.0,
+                        )
+                        for c in t.columns
+                    ),
+                )
+                for t in catalog.tables
+            ),
+            fks,
+        )
+
+    async def retrieve(self, question: str) -> RetrievedSchema:
+        return self._schema
+
+
 class SchemaRetriever:
     def __init__(
         self,

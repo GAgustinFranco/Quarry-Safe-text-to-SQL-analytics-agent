@@ -150,6 +150,8 @@ class AgentDeps:
     max_repairs: int = MAX_REPAIRS
     # EXPLAIN total cost above which a human must approve; None disables the gate.
     approval_threshold: float | None = None
+    # Few-shot examples for SQL generation (T21 ablation); none in production by default.
+    examples: Sequence[prompts.Example] = ()
 
 
 AgentGraph = CompiledStateGraph[AgentState, None, AgentState, AgentState]
@@ -192,7 +194,7 @@ def build_graph(
 
     async def generate(state: AgentState) -> AgentState:
         messages = prompts.generate_messages(
-            state["task"], state["schema"], state.get("history", "")
+            state["task"], state["schema"], state.get("history", ""), deps.examples
         )
         return await _draft(messages, repairs=0)
 
