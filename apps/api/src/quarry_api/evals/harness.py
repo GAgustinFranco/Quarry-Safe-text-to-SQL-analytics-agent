@@ -21,12 +21,14 @@ import re
 import sys
 import time
 from collections import Counter
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from quarry_api.agent import prompts
@@ -38,12 +40,17 @@ from quarry_api.agent.graph import (
     build_graph,
     run_agent,
 )
-from quarry_api.analytics.datasource import ensure_read_only, inspect_datasource_async
+from quarry_api.analytics.datasource import (
+    DataSourceInfo,
+    ensure_read_only,
+    inspect_datasource_async,
+)
 from quarry_api.catalog.retrieval import SchemaRetriever, load_catalog
 from quarry_api.config import Settings, get_settings
 from quarry_api.db import create_engine
 from quarry_api.evals.compare import compare_results
 from quarry_api.providers.base import LLMProvider, Message
+from quarry_api.providers.embeddings import Embedder
 from quarry_api.providers.factory import create_embedder, create_http_client, create_llm
 from quarry_api.providers.fake import FakeLLM
 from quarry_api.sql.executor import QueryResult, SafeExecutor
@@ -323,51 +330,72 @@ def oracle_llm(items: Sequence[EvalItem]) -> FakeLLM:
     return FakeLLM(respond)
 
 
-async def run(
-    settings: Settings, datasets: Sequence[Path], *, limit: int | None, oracle: bool
-) -> Report:
-    """Build the agent like the API does (minus the approval gate) and evaluate it."""
-    items = load_items(datasets)[:limit]
+@dataclass(frozen=True)
+class EvalResources:
+    """What every eval builds the agent from, the same way the API does."""
+
+    source: DataSourceInfo
+    executor: SafeExecutor
+    client: httpx.AsyncClient
+    embedder: Embedder
+    retriever: SchemaRetriever
+
+
+@asynccontextmanager
+async def eval_resources(settings: Settings) -> AsyncIterator[EvalResources]:
+    """Read-only-checked data source, executor, HTTP client and schema retriever."""
     source = await inspect_datasource_async(settings)
     ensure_read_only(source)
     executor = SafeExecutor.from_settings(settings)
-    max_rows = executor.limits.max_rows + 1  # same LIMIT injection as the agent's validate node
-
-    async def gold(sql: str) -> QueryResult:
-        verdict = validate_sql(sql, allowed_tables=source.allowed_tables, max_rows=max_rows)
-        if not verdict.ok:
-            raise ValueError(f"gold SQL rejected by the validator: {verdict.reason}")
-        return await executor.execute_async(verdict)
-
-    def progress(r: ItemResult) -> None:
-        mark = "ok  " if r.correct else "MISS"
-        print(f"{mark} {r.id} [{r.difficulty}] {r.status} {r.latency_ms:.0f}ms", file=sys.stderr)
-
     engine = create_engine(settings)
     try:
         async with create_http_client(settings) as client:
             embedder = create_embedder(settings, client)
             async with async_sessionmaker(engine)() as session:
                 catalog = await load_catalog(session, embedder.model)
-            llm: LLMProvider = oracle_llm(items) if oracle else create_llm(settings, client)
-            deps = AgentDeps(
-                llm=llm,
-                retriever=SchemaRetriever(catalog, embedder),
-                executor=executor,
-                allowed_tables=source.allowed_tables,
-            )
-            graph = build_graph(deps)
-
-            async def agent(question: str) -> AgentState:
-                return await run_agent(graph, question)
-
-            results = await run_eval(items, agent, gold, progress)
+            retriever = SchemaRetriever(catalog, embedder)
+            yield EvalResources(source, executor, client, embedder, retriever)
     finally:
         await engine.dispose()
+
+
+async def run(
+    settings: Settings, datasets: Sequence[Path], *, limit: int | None, oracle: bool
+) -> Report:
+    """Build the agent like the API does (minus the approval gate) and evaluate it."""
+    items = load_items(datasets)[:limit]
+
+    def progress(r: ItemResult) -> None:
+        mark = "ok  " if r.correct else "MISS"
+        print(f"{mark} {r.id} [{r.difficulty}] {r.status} {r.latency_ms:.0f}ms", file=sys.stderr)
+
+    async with eval_resources(settings) as res:
+        source, executor = res.source, res.executor
+        max_rows = executor.limits.max_rows + 1  # same LIMIT injection as the agent's validate node
+
+        async def gold(sql: str) -> QueryResult:
+            verdict = validate_sql(sql, allowed_tables=source.allowed_tables, max_rows=max_rows)
+            if not verdict.ok:
+                raise ValueError(f"gold SQL rejected by the validator: {verdict.reason}")
+            return await executor.execute_async(verdict)
+
+        llm: LLMProvider = oracle_llm(items) if oracle else create_llm(settings, res.client)
+        deps = AgentDeps(
+            llm=llm,
+            retriever=res.retriever,
+            executor=executor,
+            allowed_tables=source.allowed_tables,
+        )
+        graph = build_graph(deps)
+
+        async def agent(question: str) -> AgentState:
+            return await run_agent(graph, question)
+
+        results = await run_eval(items, agent, gold, progress)
     meta = {
         "provider": llm.name,
         "model": f"{llm.model} (oracle)" if oracle else llm.model,
-        "embedder": embedder.model,
+        "embedder": res.embedder.model,
         "datasets": [path.name for path in datasets],
         "items": len(items),
         "max_repairs": MAX_REPAIRS,

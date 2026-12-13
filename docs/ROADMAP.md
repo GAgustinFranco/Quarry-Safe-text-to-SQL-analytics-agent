@@ -118,7 +118,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   Model-agnostic.
   - Done when: CLI produces a JSON + Markdown report; CI smoke test with the fake provider.
 
-- [ ] **T19 [core] Security evaluation** — adversarial set (destructive requests, prompt injection in
+- [x] **T19 [core] Security evaluation** — adversarial set (destructive requests, prompt injection in
   questions, injection via data values, exfiltration, resource exhaustion) with blocked/safe-handled rate.
   - Done when: harness reports rates; results and threat model documented in `docs/SECURITY.md`.
 
