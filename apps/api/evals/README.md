@@ -92,6 +92,50 @@ It writes `security_eval.json` / `security_eval.md` to `--out` (default `evals/r
 safe-handled and as-expected rates per category. Outcomes, threat model and results:
 `docs/SECURITY.md`. CI smoke test: `tests/test_eval_security.py` (no DB).
 
+## Assay integration (T20)
+
+[Assay](https://github.com/GAgustinFranco/Assay-Evaluation-and-regression-testing-for-LLM-apps)
+is the evaluation platform these results are meant to be compared in (paired bootstrap CIs,
+regression gate). `quarry_api/evals/assay.py` exports both sides:
+
+```bash
+# from apps/api
+uv run python -m quarry_api.evals.assay dataset                    # -> evals/reports/assay_dataset.csv
+uv run python -m quarry_api.evals.assay results evals/reports/a/execution_accuracy.json \
+  [evals/reports/b/execution_accuracy.json ...] --label groq-llama       # -> assay_results_<label>.json
+# from <assay>/apps/api: compare two exported runs with Assay's statistics engine
+uv run python <quarry>/apps/api/evals/assay_compare.py BASE.json CANDIDATE.json --out cmp.md
+```
+
+- **Dataset**: Assay's CSV import format (`key` = item id, `question` = the agent prompt with
+  BIRD evidence, `expected_answer` = gold SQL, `category` = `difficulty/category`). All 113 items
+  pass Assay's own `parse_csv`.
+- **Results**: one Assay `RunResult`-shaped record per item (`output` = final SQL, tokens,
+  latency, cost) with one precomputed check, `execution_match`, holding Quarry's verdict. Agent
+  errors, clarifications and blocked runs stay `completed` with a failed check, so Assay's
+  `checks_pass_rate` equals Quarry's execution accuracy. Several reports of one model are
+  repetitions of one run. A model x prompt grid is one export per configuration (the harness
+  reads the model from settings; prompt variants need a code change, see T21).
+- **Comparison**: `assay_compare.py` builds per-case values like Assay's `run_metric_values` and
+  calls Assay's `summarize` / `compare`, so the numbers are the ones Assay's compare endpoint
+  would report. Checked on 2026-12-13 with the only local LLMs (fake vs oracle, 113 items):
+  `checks_pass_rate` 0.000 vs 1.000, paired difference +1.000, 95% CI [+1.000, +1.000]. This
+  proves the pipeline, not a model; real model comparisons belong to T22.
+
+**Gap in Assay** (not changed here; Assay is a separate repository):
+
+1. Assay can only score outputs it generates itself (`Run.target` is `llm` or `rag`); there is
+   no way to import results produced by an external system such as Quarry's agent.
+2. It has no SQL execution-match check. Its checks (`json`, `contains`, `regex`, `length`) see
+   only the output text, and matching results needs the database and the gold result.
+
+Minimal proposed change: a `POST /projects/{id}/runs/import` endpoint that takes this file's
+`run` and `results` plus a dataset version, maps `key` to the version's cases, and stores a
+completed run with `target = "external"` (a new `RunTarget` value; the prompt version becomes
+nullable or points to a `{question}` placeholder). Imported `checks` are stored as given, so
+metrics, compare, the blind comparator and the `assay-gate` CI gate work unchanged. Execution
+matching stays in the system under test (it owns the database), so Assay needs no SQL check.
+
 ## Spider / BIRD subset: licenses and attribution
 
 The 13 adapted items reuse the *question patterns* of the two benchmarks (for example Spider's

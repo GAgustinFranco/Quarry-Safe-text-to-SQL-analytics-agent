@@ -132,3 +132,9 @@ and one likely interview question with a short answer.
 - Trade-off: simulating data injection with an executor wrapper (poisoned rows/errors) keeps the demo DB read-only and deterministic, but does not exercise poisoned schema sample values.
 - Q: Why test with a "compromised" model? A: Safety must not depend on the model; assuming a fully jailbroken LLM measures the deterministic layers, and the residual risk (steerable prose) becomes explicit.
 
+
+## T20 — Assay integration
+- Concepts: `python -m quarry_api.evals.assay` exports the gold sets as Assay's CSV import (113 cases pass Assay's own `parse_csv`) and T18 reports as `RunResult`-shaped records; `evals/assay_compare.py` runs Assay's paired bootstrap (`summarize`/`compare`) on two exports.
+- Gap found: Assay only scores outputs it generates and has no SQL execution check; the verdict travels as a precomputed `execution_match` check and a minimal `runs/import` endpoint (`target="external"`) is proposed.
+- Trade-off: keeping errors/clarifications as completed-but-failed makes `checks_pass_rate` equal execution accuracy, at the cost of Assay no longer telling "the system failed" from "the answer was wrong".
+- Q: Why not add an SQL execution check to Assay? A: Matching results needs the target database and gold result; the system under test owns them, so it computes the verdict and the eval platform does the statistics.
