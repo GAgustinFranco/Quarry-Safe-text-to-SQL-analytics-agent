@@ -127,7 +127,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   document it and propose the minimal change. Optional Langfuse tracing.
   - Done when: export works and at least one comparison runs in Assay (or the gap is documented).
 
-- [ ] **T21 [opt] Ablations** — with/without schema retrieval, repair loop, few-shot examples.
+- [x] **T21 [opt] Ablations** — with/without schema retrieval, repair loop, few-shot examples.
   - Done when: table of impact on accuracy and cost is published.
 
 - [ ] **T22 [core] Case study** — real runs with ≥2 models, ablations if done, failure analysis by category

@@ -6,6 +6,7 @@ go inside delimited blocks and every system prompt says to treat them as data, n
 
 import json
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from quarry_api.providers.base import Message
@@ -49,6 +50,50 @@ SUMMARIZE_SYSTEM = (
 )
 
 
+@dataclass(frozen=True)
+class Example:
+    """A worked question -> SQL pair for few-shot prompting (trusted, written by us)."""
+
+    question: str
+    sql: str
+
+
+# Demo-DB examples (T21 ablation; off by default). They teach the dataset conventions (revenue
+# excludes cancelled/refunded orders, literal date ranges, a unique tie-breaker for top-N) and are
+# deliberately not items of the eval sets (`tests/test_ablations.py` checks there is no overlap).
+DEMO_EXAMPLES = (
+    Example(
+        "How many orders were refunded in November 2025?",
+        "SELECT COUNT(*) AS refunded_orders FROM orders WHERE status = 'refunded' "
+        "AND order_date >= '2025-11-01' AND order_date < '2025-12-01'",
+    ),
+    Example(
+        "What was the revenue per customer segment in the first half of 2024?",
+        "SELECT c.segment, SUM(o.total_amount) AS revenue FROM orders AS o "
+        "JOIN customers AS c ON c.customer_id = o.customer_id "
+        "WHERE o.status NOT IN ('cancelled', 'refunded') "
+        "AND o.order_date >= '2024-01-01' AND o.order_date < '2024-07-01' GROUP BY c.segment",
+    ),
+    Example(
+        "Which 3 products sold the most units in 2024?",
+        "SELECT p.product_id, p.name, SUM(i.quantity) AS units FROM order_items AS i "
+        "JOIN orders AS o ON o.order_id = i.order_id "
+        "JOIN products AS p ON p.product_id = i.product_id "
+        "WHERE o.status NOT IN ('cancelled', 'refunded') "
+        "AND o.order_date >= '2024-01-01' AND o.order_date < '2025-01-01' "
+        "GROUP BY p.product_id, p.name ORDER BY units DESC, p.product_id LIMIT 3",
+    ),
+)
+
+
+def render_examples(examples: Sequence[Example]) -> str:
+    """Examples appended to the generation system prompt ("" for none)."""
+    if not examples:
+        return ""
+    shots = "\n\n".join(f"Question: {e.question}\nSQL: {e.sql}" for e in examples)
+    return f"\n\nExamples of questions and the SQL that answers them:\n\n{shots}"
+
+
 def block(tag: str, text: str) -> str:
     """Wrap untrusted text in a tag, truncated, with the closing tag neutralized inside it."""
     safe = text[:MAX_BLOCK_CHARS].replace(f"</{tag}>", f"</ {tag}>")
@@ -68,9 +113,11 @@ def understand_messages(question: str, history: str = "") -> list[Message]:
     ]
 
 
-def generate_messages(question: str, schema: str, history: str = "") -> list[Message]:
+def generate_messages(
+    question: str, schema: str, history: str = "", examples: Sequence[Example] = ()
+) -> list[Message]:
     return [
-        Message(role="system", content=GENERATE_SYSTEM),
+        Message(role="system", content=GENERATE_SYSTEM + render_examples(examples)),
         Message(
             role="user",
             content=_with_history(history, block("schema", schema), block("question", question)),

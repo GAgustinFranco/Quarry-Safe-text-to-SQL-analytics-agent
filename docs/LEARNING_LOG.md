@@ -138,3 +138,9 @@ and one likely interview question with a short answer.
 - Gap found: Assay only scores outputs it generates and has no SQL execution check; the verdict travels as a precomputed `execution_match` check and a minimal `runs/import` endpoint (`target="external"`) is proposed.
 - Trade-off: keeping errors/clarifications as completed-but-failed makes `checks_pass_rate` equal execution accuracy, at the cost of Assay no longer telling "the system failed" from "the answer was wrong".
 - Q: Why not add an SQL execution check to Assay? A: Matching results needs the target database and gold result; the system under test owns them, so it computes the verdict and the eval platform does the statistics.
+
+## T21 — Ablations
+- Concepts: `python -m quarry_api.evals.ablations` runs the harness per variant (`baseline`, `no_retrieval` = `FullSchema`, `no_repair` = `max_repairs=0`, `few_shot` = `AgentDeps.examples`) and adds schema recall (gold tables present in the prompt) next to accuracy, tokens and cost.
+- Offline result (oracle, 113 items): retrieval saves ~24% input words for 3.5% of items missing a needed table; few-shot adds ~24%; accuracy deltas need real models (T22).
+- Trade-off: few-shot examples are schema-specific, so they stay off in production (BYO databases) and are checked against the eval sets to avoid contamination.
+- Q: Why ablate one component at a time against a fixed baseline? A: Each delta then isolates what that component buys (accuracy) and costs (tokens, calls), and paired per-item results allow CIs.
