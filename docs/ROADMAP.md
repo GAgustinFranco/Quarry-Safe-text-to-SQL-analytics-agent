@@ -122,7 +122,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   questions, injection via data values, exfiltration, resource exhaustion) with blocked/safe-handled rate.
   - Done when: harness reports rates; results and threat model documented in `docs/SECURITY.md`.
 
-- [ ] **T20 [core] Assay integration** — export dataset and agent outputs in an Assay-importable format; run
+- [x] **T20 [core] Assay integration** — export dataset and agent outputs in an Assay-importable format; run
   comparisons (models x prompts) through Assay. If Assay lacks something (e.g. SQL execution-match check),
   document it and propose the minimal change. Optional Langfuse tracing.
   - Done when: export works and at least one comparison runs in Assay (or the gap is documented).
