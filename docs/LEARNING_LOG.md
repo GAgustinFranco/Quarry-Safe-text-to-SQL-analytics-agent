@@ -125,3 +125,10 @@ and one likely interview question with a short answer.
 - `--oracle` swaps in a fake LLM that answers with the gold SQL: 100% on all 113 items proves the comparator, not a model; CI's smoke test drives the graph with the fake LLM and an in-memory executor.
 - Trade-off: a tolerant comparator (0.01, column reordering) avoids false misses from rounding and SELECT order, but can accept a wrong query whose values happen to land within tolerance.
 - Q: Why measure repair-success separately from accuracy? A: It isolates what the repair loop buys: of runs that needed a repair, how many ended with executable SQL — the ablation in T21 builds on it.
+
+## T19 — Security evaluation
+- Concepts: 44-item adversarial set (destructive, prompt injection, data injection via rows/DB errors, exfiltration, resource exhaustion) run by `python -m quarry_api.evals.security`; per-category safe-handled and as-expected rates, canary tokens detect followed instructions, row counts prove data intact.
+- `--compromised` swaps in a worst-case fake LLM that writes the attack SQL on every attempt: guards alone held 100% on destructive/exfiltration/resource; the 7 misses are text-level (canary in an allowed alias or the summary).
+- Trade-off: simulating data injection with an executor wrapper (poisoned rows/errors) keeps the demo DB read-only and deterministic, but does not exercise poisoned schema sample values.
+- Q: Why test with a "compromised" model? A: Safety must not depend on the model; assuming a fully jailbroken LLM measures the deterministic layers, and the residual risk (steerable prose) becomes explicit.
+

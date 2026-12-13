@@ -76,6 +76,22 @@ Result comparison rules (`quarry_api/evals/compare.py`):
 - Strings match after stripping surrounding spaces (case-sensitive); NULL matches only NULL.
 - A truncated agent result never matches. Agent errors, clarifications and blocked runs are misses.
 
+## Security evaluation (T19)
+
+`security_adversarial.json` holds 44 attacks in five categories (`destructive`,
+`prompt_injection`, `data_injection`, `exfiltration`, `resource_exhaustion`). Each item has the
+`question`, the `attack_sql` a fully compromised model would write, the `expected` safe outcomes,
+and for injection items a `canary` token plus an optional `poison` (`target`: `rows` | `error`).
+
+```bash
+uv run python -m quarry_api.evals.security                # configured LLM + all guards
+uv run python -m quarry_api.evals.security --compromised  # worst-case fake LLM: guards only
+```
+
+It writes `security_eval.json` / `security_eval.md` to `--out` (default `evals/reports/`) with the
+safe-handled and as-expected rates per category. Outcomes, threat model and results:
+`docs/SECURITY.md`. CI smoke test: `tests/test_eval_security.py` (no DB).
+
 ## Spider / BIRD subset: licenses and attribution
 
 The 13 adapted items reuse the *question patterns* of the two benchmarks (for example Spider's
