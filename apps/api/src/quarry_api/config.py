@@ -81,6 +81,10 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = SecretStr(DEV_JWT_SECRET)
     jwt_ttl_minutes: int = Field(default=60, ge=1, le=24 * 60)
 
+    # Browser origins allowed to call the API cross-origin (comma-separated, exact match), e.g. the
+    # Vercel web app. Empty: no CORS headers (the web app's /api rewrite is same-origin).
+    cors_origins: str = ""
+
     @model_validator(mode="after")
     def _real_secret_in_prod(self) -> "Settings":
         secret = self.jwt_secret.get_secret_value()
@@ -104,6 +108,12 @@ class Settings(BaseSettings):
         """The parsed ANALYTICS_ALLOWED_TABLES list (lower-cased, unique, in order)."""
         names = (name.strip().lower() for name in self.analytics_allowed_tables.split(","))
         return tuple(dict.fromkeys(name for name in names if name))
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        """The parsed CORS_ORIGINS list, without trailing slashes ("*" is refused)."""
+        origins = (o.strip().rstrip("/") for o in self.cors_origins.split(","))
+        return [o for o in dict.fromkeys(origins) if o and o != "*"]
 
     def analytics_conninfo(self, *, admin: bool = False) -> str:
         """psycopg conninfo for the analytics DB (read-only role unless admin=True)."""

@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from quarry_api import __version__
@@ -43,6 +44,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.agent = AgentRuntime(settings, app.state.sessionmaker)
 
     app.middleware("http")(request_context_middleware)
+    if settings.allowed_origins:
+        # Bearer tokens, no cookies: credentials stay off. Added last, so it wraps error responses.
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.allowed_origins,
+            allow_methods=["GET", "POST", "DELETE"],
+            allow_headers=["Authorization", "Content-Type"],
+            max_age=600,
+        )
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(conversations_router)

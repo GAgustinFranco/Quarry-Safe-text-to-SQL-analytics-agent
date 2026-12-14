@@ -105,6 +105,7 @@ costs 27% more tokens and few-shot 29% more.
 - [ADR 0002 — sqlglot AST validation instead of regex](docs/adr/0002-sqlglot-ast-validation-not-regex.md)
 - [ADR 0003 — Read-only role and validation as defense in depth](docs/adr/0003-read-only-role-plus-validation.md)
 - [ADR 0004 — pgvector in the app DB for schema retrieval](docs/adr/0004-pgvector-for-schema-retrieval.md)
+- [ADR 0005 — Web on Vercel, browser calls the API directly](docs/adr/0005-web-on-vercel-direct-api.md)
 
 ## Limitations
 
