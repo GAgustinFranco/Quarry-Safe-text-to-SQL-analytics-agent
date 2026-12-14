@@ -117,6 +117,20 @@ Reading the numbers:
   provider every run ends as `error` (its replies are not valid JSON), so the rate is 0% and
   inconclusive; real-model numbers come with the T22 runs on free-tier providers.
 
+## Public demo deployment (T23)
+
+`docs/DEPLOY.md` has the steps; the security-relevant settings are:
+
+- `ENVIRONMENT=prod` refuses the dev `JWT_SECRET` (Render generates a random one); there is no
+  public sign-up, so the only accounts are those created with the CLI.
+- The API service gets only the analytics **read-only** credentials; the admin user seeds the
+  demo DB once from the owner's machine and is never deployed. `ANALYTICS_DB_SSLMODE=require`.
+- Secrets are entered in the Render dashboard (`sync: false` in `render.yaml`), never committed.
+- The API image runs as a non-root user; the free plan wipes local disk, so nothing sensitive
+  persists outside the app DB.
+- Residual risk: no rate limiting, so the free Groq quota is the abuse ceiling (no spend is
+  possible on a free key).
+
 ## Known limitations
 
 - **No column-level policy**: allow-listed tables are fully readable, including PII such as

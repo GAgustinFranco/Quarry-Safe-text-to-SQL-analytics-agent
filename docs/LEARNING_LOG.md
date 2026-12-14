@@ -150,3 +150,9 @@ and one likely interview question with a short answer.
 - Finding: most misses run fine but answer a slightly different shape; 8–9 per model are gold `order_matters` flags on questions that ask no order — reported as a dataset bug, not fixed after seeing results.
 - Trade-off: ablations moved to Flash-Lite on a 32-item subset to fit daily quotas; each delta is then one question, so they show cost (retrieval −21% tokens, few-shot +29%) more than accuracy.
 - Q: How do you compare two models fairly with one run each? A: Paired per-question bootstrap on the same items; report the CI, and call it a tie when it spans zero.
+
+## T23 — Release
+- Concepts: Docker images (non-root API that migrates then serves on `$PORT`; web image bakes `QUARRY_API_URL` into the Next.js rewrite at build time), Render Blueprint + Neon free Postgres, one-command `scripts/setup.sh`, 4 ADRs, deploy-time security settings.
+- Defaults moved to models that still serve free keys (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.5-flash-lite`); verified with a real run through both containers.
+- Trade-off: web on Render instead of Vercel avoids a 30 s proxy cap on the SSE stream, at the cost of a second cold-starting service.
+- Q: Why seed from your machine instead of in the container? A: Seeding needs the analytics admin user; keeping it off the deployed service means the API only ever holds the read-only credentials.

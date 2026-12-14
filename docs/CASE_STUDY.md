@@ -123,8 +123,8 @@ On 32 questions one answer is 3.1 pp, so every delta here is one question net an
 - **Model choice was forced by free tiers.** Gemini 3.5 Flash allows 20 requests per day on the
   free tier, while a question needs about 3. It answered 4 of the first 9 questions before
   hitting the quota, so Flash-Lite replaced it. Groq no longer serves Quarry's former default
-  (Llama 3.3 70B), and `gemini-2.5-flash` is closed to new keys, so both default models in the
-  code are out of date.
+  (Llama 3.3 70B), and `gemini-2.5-flash` is closed to new keys; since T23 the code defaults to
+  the two models measured here (`openai/gpt-oss-120b`, `gemini-3.5-flash-lite`).
 - **Retrieval ran without a real embedding model**, so the retrieval misses overstate what the
   hybrid retriever does with real embeddings.
 - **One synthetic schema and author-written questions**: useful for finding failure modes, not a

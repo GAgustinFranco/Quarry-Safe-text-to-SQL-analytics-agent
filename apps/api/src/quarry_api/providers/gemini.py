@@ -9,7 +9,7 @@ from quarry_api.providers.base import CallContext, Completion, Message, Provider
 from quarry_api.providers.http import JsonPoster
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 class GeminiLLM:
