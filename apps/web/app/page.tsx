@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -173,6 +174,9 @@ export default function ChatPage() {
       <header>
         <h1>Quarry</h1>
         <div className="actions">
+          <Link className="nav-link" href="/case-study">
+            Case study
+          </Link>
           <button type="button" onClick={newConversation} disabled={running}>
             New conversation
           </button>

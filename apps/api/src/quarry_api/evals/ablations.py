@@ -1,8 +1,8 @@
 """Ablations: the execution-accuracy harness run once per agent configuration, side by side.
 
 Usage (from apps/api; same prerequisites as the harness):
-``uv run python -m quarry_api.evals.ablations [--variant NAME]... [--dataset PATH]... [--limit N]
-[--out DIR] [--oracle]``
+``uv run python -m quarry_api.evals.ablations [--variant NAME]... [--dataset PATH]... [--ids FILE]
+[--limit N] [--out DIR] [--oracle] [--resume]``
 
 Each variant switches one component off (or on) against the production configuration:
 
@@ -15,6 +15,8 @@ All variants run the same items with the same LLM, validator and read-only execu
 harness metrics, each variant reports *schema recall*: the share of items whose generation prompt
 held every table the gold SQL reads. Writes `<out>/<variant>/execution_accuracy.{json,md}` (one
 harness report per variant, exportable to Assay as its own run) and `<out>/ablations.{json,md}`.
+The side-by-side table is rebuilt from every variant report in `<out>` made by the same model on the
+same items, so variants can run on different days (`--variant`, `--resume`, like the harness).
 """
 
 import argparse
@@ -44,6 +46,7 @@ from quarry_api.config import Settings, get_settings
 from quarry_api.evals.harness import (
     DEFAULT_DATASETS,
     DEFAULT_OUT,
+    MAX_TRANSIENT_STREAK,
     Agent,
     EvalItem,
     GoldRunner,
@@ -52,10 +55,14 @@ from quarry_api.evals.harness import (
     build_report,
     eval_resources,
     load_items,
+    load_results,
     oracle_llm,
+    pending,
     run_eval,
+    select_items,
     write_report,
 )
+from quarry_api.evals.harness import REPORT_NAME as HARNESS_REPORT
 from quarry_api.providers.base import LLMProvider
 from quarry_api.providers.factory import create_llm
 from quarry_api.sql.executor import QueryResult
@@ -102,25 +109,29 @@ class VariantSummary:
     output_tokens_per_item: float
 
 
+def schema_recall(
+    items: Sequence[EvalItem], results: Sequence[ItemResult]
+) -> tuple[float | None, int]:
+    """Share of the items that reached schema retrieval whose prompt held every gold table."""
+    sql = {item.id: item.sql for item in items}
+    reached = [r for r in results if r.tables is not None and r.id in sql]
+    hits = sum(gold_tables(sql[r.id]) <= set(r.tables or ()) for r in reached)
+    return (hits / len(reached) if reached else None), len(reached)
+
+
 async def run_variant(
     items: Sequence[EvalItem],
     agent: Agent,
     gold: GoldRunner,
     progress: Callable[[ItemResult], None] | None = None,
+    previous: Sequence[ItemResult] = (),
 ) -> tuple[list[ItemResult], float | None, int]:
     """Evaluate one configuration; also return its schema recall and its denominator."""
-    seen: dict[str, frozenset[str]] = {}
-
-    async def tracked(prompt: str) -> AgentState:
-        state = await agent(prompt)
-        if "tables" in state:
-            seen[prompt] = frozenset(state["tables"])
-        return state
-
-    results = await run_eval(items, tracked, gold, progress)
-    reached = [item for item in items if item.prompt in seen]
-    hits = sum(gold_tables(item.sql) <= seen[item.prompt] for item in reached)
-    return results, (hits / len(reached) if reached else None), len(reached)
+    results = await run_eval(
+        items, agent, gold, progress, previous, max_transient_streak=MAX_TRANSIENT_STREAK
+    )
+    recall, reached = schema_recall(items, results)
+    return results, recall, reached
 
 
 def summarize(
@@ -168,6 +179,11 @@ class AblationReport:
             f"- Model: `{meta['provider']}` / `{meta['model']}` · embedder `{meta['embedder']}`",
             f"- Datasets: {', '.join(meta['datasets'])} ({meta['items']} items)",
             f"- Deltas are against `{base.variant}` · generated {meta['generated_at']}",
+            *(
+                [f"- **Incomplete: {meta['pending']} items pending**"]
+                if meta.get("pending")
+                else []
+            ),
             "",
             "| Variant | Exec. accuracy | Δ acc. | Valid SQL | Repair success | Blocked "
             "| Schema recall | Input tok / item | Δ input tok | Output tok / item | Cost (USD) "
@@ -208,9 +224,10 @@ async def run(
     *,
     limit: int | None,
     oracle: bool,
+    ids: Path | None = None,
+    resume: bool = False,
 ) -> AblationReport:
-    items = load_items(datasets)[:limit]
-    summaries: list[VariantSummary] = []
+    items = select_items(load_items(datasets), ids, limit)
 
     async with eval_resources(settings) as res:
         source, executor = res.source, res.executor
@@ -230,6 +247,7 @@ async def run(
             "model": model,
             "embedder": res.embedder.model,
             "datasets": [path.name for path in datasets],
+            "ids": ids.name if ids else None,
             "items": len(items),
         }
         for variant in variants:
@@ -251,17 +269,37 @@ async def run(
                 mark = "ok  " if r.correct else "MISS"
                 print(f"{mark} {r.id} {r.status} {r.latency_ms:.0f}ms", file=sys.stderr)
 
-            results, recall, reached = await run_variant(items, agent, gold, progress)
-            meta = {
-                **common,
-                "variant": variant.name,
-                "max_repairs": variant.max_repairs,
-                "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            }
+            meta = {**common, "variant": variant.name, "max_repairs": variant.max_repairs}
+            path = out_dir / variant.name / f"{HARNESS_REPORT}.json"
+            previous = load_results(path, meta) if resume else []
+            results, _, _ = await run_variant(items, agent, gold, progress, previous)
+            meta["pending"] = pending(items, results)
+            meta["generated_at"] = datetime.now(UTC).isoformat(timespec="seconds")
             write_report(build_report(results, meta), out_dir / variant.name)
-            summaries.append(summarize(variant, results, recall, reached))
 
-    meta = {**common, "generated_at": datetime.now(UTC).isoformat(timespec="seconds")}
+    return collect(items, out_dir, common)
+
+
+def collect(items: Sequence[EvalItem], out_dir: Path, common: dict[str, Any]) -> AblationReport:
+    """Side-by-side table of every variant report in `out_dir` from this model and these items."""
+    summaries: list[VariantSummary] = []
+    pending_items = 0
+    for variant in VARIANTS:
+        path = out_dir / variant.name / f"{HARNESS_REPORT}.json"
+        if not path.exists():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if any(data["meta"].get(k) != common[k] for k in ("provider", "model", "ids", "items")):
+            continue  # another model or item set: not comparable
+        results = [ItemResult(**raw) for raw in data["items"]]
+        recall, reached = schema_recall(items, results)
+        summaries.append(summarize(variant, results, recall, reached))
+        pending_items += data["meta"].get("pending", 0)
+    meta = {
+        **common,
+        "pending": pending_items,
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
     return AblationReport(meta, summaries)
 
 
@@ -274,9 +312,13 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         help="variant to run (repeatable; default: all, baseline first)",
     )
     parser.add_argument("--dataset", type=Path, action="append", help="dataset JSON (repeatable)")
+    parser.add_argument("--ids", type=Path, help="JSON list of item ids to evaluate (a subset)")
     parser.add_argument("--limit", type=int, help="evaluate only the first N items")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT / "ablations", help="report dir")
     parser.add_argument("--oracle", action="store_true", help="fake LLM that returns the gold SQL")
+    parser.add_argument(
+        "--resume", action="store_true", help="keep finished items of each variant's report"
+    )
     return parser.parse_args(argv)
 
 
@@ -288,7 +330,16 @@ def main(argv: Sequence[str] | None = None) -> None:
     variants = [VARIANTS_BY_NAME[n] for n in dict.fromkeys(names)]
     datasets = args.dataset or list(DEFAULT_DATASETS)
     report = asyncio.run(
-        run(get_settings(), datasets, variants, args.out, limit=args.limit, oracle=args.oracle)
+        run(
+            get_settings(),
+            datasets,
+            variants,
+            args.out,
+            limit=args.limit,
+            oracle=args.oracle,
+            ids=args.ids,
+            resume=args.resume,
+        )
     )
     json_path, md_path = write_ablations(report, args.out)
     for v in report.variants:
@@ -297,6 +348,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             f"schema recall {_pct(v.schema_recall)} input tok/item {v.input_tokens_per_item:.0f}"
         )
     print(f"wrote {json_path} and {md_path}")
+    if report.meta["pending"]:
+        print(f"{report.meta['pending']} items pending (provider quota?): re-run with --resume")
 
 
 if __name__ == "__main__":

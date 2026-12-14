@@ -144,3 +144,9 @@ and one likely interview question with a short answer.
 - Offline result (oracle, 113 items): retrieval saves ~24% input words for 3.5% of items missing a needed table; few-shot adds ~24%; accuracy deltas need real models (T22).
 - Trade-off: few-shot examples are schema-specific, so they stay off in production (BYO databases) and are checked against the eval sets to avoid contamination.
 - Q: Why ablate one component at a time against a fixed baseline? A: Each delta then isolates what that component buys (accuracy) and costs (tokens, calls), and paired per-item results allow CIs.
+
+## T22 — Case study
+- Concepts: real free-tier runs (gpt-oss-120b 71.7% vs Gemini 3.5 Flash-Lite 68.1% EX on 113 items; Assay paired CI [-5.3, +12.4] pp, not significant), failures hand-labelled by category, quota-aware `--resume`.
+- Finding: most misses run fine but answer a slightly different shape; 8–9 per model are gold `order_matters` flags on questions that ask no order — reported as a dataset bug, not fixed after seeing results.
+- Trade-off: ablations moved to Flash-Lite on a 32-item subset to fit daily quotas; each delta is then one question, so they show cost (retrieval −21% tokens, few-shot +29%) more than accuracy.
+- Q: How do you compare two models fairly with one run each? A: Paired per-question bootstrap on the same items; report the CI, and call it a tie when it spans zero.

@@ -130,7 +130,7 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
 - [x] **T21 [opt] Ablations** — with/without schema retrieval, repair loop, few-shot examples.
   - Done when: table of impact on accuracy and cost is published.
 
-- [ ] **T22 [core] Case study** — real runs with ≥2 models, ablations if done, failure analysis by category
+- [x] **T22 [core] Case study** — real runs with ≥2 models, ablations if done, failure analysis by category
   (wrong joins, ambiguous questions, date logic, aggregation errors), honest limitations; `/case-study` page.
   - Done when: write-up and page published with reproducible numbers.
 

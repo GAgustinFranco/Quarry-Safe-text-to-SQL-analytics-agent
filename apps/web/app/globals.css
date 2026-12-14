@@ -98,3 +98,14 @@ table.data .null { color: var(--muted); font-style: italic; }
 .datasource { margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--warn); border-left-width: 4px; border-radius: 6px; background: var(--card); }
 .datasource.unsafe { border-color: var(--error); }
 .datasource ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+
+.nav-link { align-self: center; color: var(--fg); font-size: 0.9rem; }
+
+.case-study { max-width: 1040px; margin: 0 auto; padding: 1rem 1rem 3rem; line-height: 1.5; }
+.case-study section { margin-top: 2rem; }
+.case-study h2 { font-size: 1.1rem; margin: 0 0 0.6rem; }
+.case-study table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; background: var(--card); font-size: 0.9rem; }
+.case-study th, .case-study td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+.case-study td:not(:first-child), .case-study th:not(:first-child) { text-align: right; white-space: nowrap; }
+.case-study details { margin-top: 0.5rem; }
+.case-study pre { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem; overflow-x: auto; }
