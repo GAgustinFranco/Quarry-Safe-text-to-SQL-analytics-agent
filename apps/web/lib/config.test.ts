@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { apiBaseUrl } from "./config";
+import { apiBaseUrl, publicApiUrl } from "./config";
+
+describe("publicApiUrl", () => {
+  it("is undefined when unset or blank, so the /api rewrite is used", () => {
+    expect(publicApiUrl(undefined)).toBeUndefined();
+    expect(publicApiUrl("  ")).toBeUndefined();
+  });
+
+  it("strips trailing slashes", () => {
+    expect(publicApiUrl(" https://quarry-api.onrender.com/ ")).toBe("https://quarry-api.onrender.com");
+  });
+});
 
 describe("apiBaseUrl", () => {
   it("falls back to localhost when unset or blank", () => {

@@ -1,13 +1,19 @@
-# Render Blueprint for the public demo (free plan). Databases live on Neon (free); see docs/DEPLOY.md.
+# Render Blueprint for the public demo API (free plan). Databases live on Neon (free) and the web app
+# on Vercel (free Hobby); see docs/DEPLOY.md and docs/adr/0005-web-on-vercel-direct-api.md.
 # Values marked `sync: false` are entered in the Render dashboard, never committed.
 services:
   - type: web
     name: quarry-api
     runtime: docker
     plan: free
+    # Same AWS region as the Neon projects (us-east-1): every query crosses this link.
+    region: virginia
     dockerContext: ./apps/api
     dockerfilePath: ./apps/api/Dockerfile
     healthCheckPath: /health
+    buildFilter:
+      paths:
+        - apps/api/**
     envVars:
       - key: ENVIRONMENT
         value: prod
@@ -39,15 +45,7 @@ services:
         sync: false
       - key: ANALYTICS_DB_SSLMODE
         value: require
-
-  - type: web
-    name: quarry-web
-    runtime: docker
-    plan: free
-    dockerContext: ./apps/web
-    dockerfilePath: ./apps/web/Dockerfile
-    envVars:
-      # Public URL of quarry-api, e.g. https://quarry-api.onrender.com (free services cannot use
-      # Render's private network). Used at build time by the /api rewrite.
-      - key: QUARRY_API_URL
+      # Exact origin of the Vercel web app, e.g. https://quarry.vercel.app (no trailing slash).
+      - key: CORS_ORIGINS
         sync: false
+

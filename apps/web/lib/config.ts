@@ -5,3 +5,12 @@ export function apiBaseUrl(value: string | undefined = process.env.QUARRY_API_UR
   const url = value?.trim() || DEFAULT_API_URL;
   return url.replace(/\/+$/, "");
 }
+
+/**
+ * Public API URL the browser calls directly (CORS), inlined at build time; `undefined` keeps the
+ * same-origin `/api` rewrite. Set on hosts whose proxy cuts long SSE streams (Vercel).
+ */
+export function publicApiUrl(value: string | undefined = process.env.NEXT_PUBLIC_API_URL): string | undefined {
+  const url = value?.trim().replace(/\/+$/, "");
+  return url || undefined;
+}

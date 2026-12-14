@@ -3,7 +3,10 @@ import createClient from "openapi-fetch";
 import { type AgentEvent, readEventStream } from "./events";
 import type { components, paths } from "./schema";
 
-/** Browser requests go through the Next.js rewrite in `next.config.ts` (same origin, no CORS). */
+/**
+ * Default base: the Next.js rewrite in `next.config.ts` (same origin, no CORS). `NEXT_PUBLIC_API_URL`
+ * replaces it with a direct, cross-origin URL (`lib/api/browser.ts`).
+ */
 export const API_PREFIX = "/api";
 
 export type RunRequest = components["schemas"]["RunRequest"];
