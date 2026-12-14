@@ -99,14 +99,14 @@ async def test_groq_request_auth_and_usage_after_a_429() -> None:
         },
         failures=1,
     )
-    poster, ctx = _wiring(handler, "groq", "llama-3.3-70b-versatile")
+    poster, ctx = _wiring(handler, "groq", "openai/gpt-oss-120b")
 
     completion = await GroqLLM(poster, ctx, SecretStr("gsk-test")).complete(MESSAGES)
 
     request = handler.requests[-1]
     assert request.url.host == "api.groq.com"
     assert request.headers["authorization"] == "Bearer gsk-test"
-    assert handler.payload["model"] == "llama-3.3-70b-versatile"
+    assert handler.payload["model"] == "openai/gpt-oss-120b"
     assert "response_format" not in handler.payload
     usage = completion.usage
     assert completion.text == "SELECT 1"
@@ -121,13 +121,13 @@ async def test_gemini_maps_roles_system_prompt_and_key_header() -> None:
             "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 4},
         }
     )
-    poster, ctx = _wiring(handler, "gemini", "gemini-2.5-flash")
+    poster, ctx = _wiring(handler, "gemini", "gemini-3.5-flash-lite")
     messages = [*MESSAGES, Message("assistant", "Sure."), Message("user", "Go")]
 
     completion = await GeminiLLM(poster, ctx, SecretStr("g-key")).complete(messages, json_mode=True)
 
     request = handler.requests[0]
-    assert request.url.path.endswith("/models/gemini-2.5-flash:generateContent")
+    assert request.url.path.endswith("/models/gemini-3.5-flash-lite:generateContent")
     assert "key" not in request.url.params  # never in the URL
     assert request.headers["x-goog-api-key"] == "g-key"
     payload = handler.payload
@@ -212,7 +212,7 @@ def http() -> httpx.AsyncClient:
     [
         ({}, FakeLLM, "fake-llm-v1"),
         ({"LLM_PROVIDER": "ollama"}, OllamaLLM, "qwen2.5-coder:7b"),
-        ({"LLM_PROVIDER": "groq", "GROQ_API_KEY": "k"}, GroqLLM, "llama-3.3-70b-versatile"),
+        ({"LLM_PROVIDER": "groq", "GROQ_API_KEY": "k"}, GroqLLM, "openai/gpt-oss-120b"),
         (
             {"LLM_PROVIDER": "gemini", "GEMINI_API_KEY": "k", "LLM_MODEL": "gemini-2.0-flash"},
             GeminiLLM,

@@ -1,0 +1,53 @@
+# Render Blueprint for the public demo (free plan). Databases live on Neon (free); see docs/DEPLOY.md.
+# Values marked `sync: false` are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: quarry-api
+    runtime: docker
+    plan: free
+    dockerContext: ./apps/api
+    dockerfilePath: ./apps/api/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false
+      - key: APP_DB_HOST
+        sync: false
+      - key: APP_DB_PORT
+        value: "5432"
+      - key: APP_DB_USER
+        sync: false
+      - key: APP_DB_PASSWORD
+        sync: false
+      - key: APP_DB_NAME
+        sync: false
+      - key: ANALYTICS_DB_HOST
+        sync: false
+      - key: ANALYTICS_DB_PORT
+        value: "5432"
+      - key: ANALYTICS_DB_NAME
+        sync: false
+      - key: ANALYTICS_DB_READONLY_USER
+        value: quarry_readonly
+      - key: ANALYTICS_DB_READONLY_PASSWORD
+        sync: false
+      - key: ANALYTICS_DB_SSLMODE
+        value: require
+
+  - type: web
+    name: quarry-web
+    runtime: docker
+    plan: free
+    dockerContext: ./apps/web
+    dockerfilePath: ./apps/web/Dockerfile
+    envVars:
+      # Public URL of quarry-api, e.g. https://quarry-api.onrender.com (free services cannot use
+      # Render's private network). Used at build time by the /api rewrite.
+      - key: QUARRY_API_URL
+        sync: false

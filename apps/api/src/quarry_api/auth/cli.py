@@ -22,8 +22,9 @@ async def create_user(email: str, password: str) -> None:
     try:
         async with AsyncSession(engine) as session:
             user = await AuthStore(session).create_user(email, password)
+            created = f"created user {user.email} ({user.id})"  # read before commit expires them
             await session.commit()
-            print(f"created user {user.email} ({user.id})")
+            print(created)
     finally:
         await engine.dispose()
 

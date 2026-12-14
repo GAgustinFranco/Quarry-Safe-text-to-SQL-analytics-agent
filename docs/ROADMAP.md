@@ -134,9 +134,11 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   (wrong joins, ambiguous questions, date logic, aggregation errors), honest limitations; `/case-study` page.
   - Done when: write-up and page published with reproducible numbers.
 
-- [ ] **T23 [core] Release** — free deployment with demo DB preloaded (verify current free-tier terms);
+- [x] **T23 [core] Release** — free deployment with demo DB preloaded (verify current free-tier terms);
   English README (problem, architecture diagram, one-command setup, security model, results, decisions,
   limitations, next steps, honest Claude Code usage); 3-4 ADRs (LangGraph, sqlglot vs regex, read-only role
   + validation as defense in depth, pgvector for schema retrieval); `docs/SECURITY.md`; 60-second video
   script; resume bullets.
   - Done when: public URL works; docs complete.
+  - Status: docs, Docker images and `render.yaml` done and verified locally; the public URL needs the
+    owner's Render/Neon accounts (`docs/DEPLOY.md`) and is added to the README after deploying.

@@ -9,7 +9,7 @@ from quarry_api.providers.base import CallContext, Completion, Message, Provider
 from quarry_api.providers.http import JsonPoster
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 
 class GroqLLM:
