@@ -156,3 +156,8 @@ and one likely interview question with a short answer.
 - Defaults moved to models that still serve free keys (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.5-flash-lite`); verified with a real run through both containers.
 - Trade-off: web on Render instead of Vercel avoids a 30 s proxy cap on the SSE stream, at the cost of a second cold-starting service.
 - Q: Why seed from your machine instead of in the container? A: Seeding needs the analytics admin user; keeping it off the deployed service means the API only ever holds the read-only credentials.
+
+## Fix — Audit test isolation
+- Concepts: a rolled-back test transaction isolates writes, not reads; a shared local DB still shows rows committed by the dev app, so assertions must be scoped to the test's own data (here, the fresh user's id).
+- Trade-off: filtering by user id beats truncating the table in a fixture: no lost local data, and the test still proves one row per run.
+- Q: Why did the test pass in CI but fail locally? A: CI has no app DB, so it was skipped; locally it read every audit row, including 25+ from earlier real runs.
