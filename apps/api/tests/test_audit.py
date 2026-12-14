@@ -106,8 +106,10 @@ async def principal(db_session: AsyncSession) -> Principal:
     return Principal(user.id, user.email, "jwt")
 
 
-async def audit_rows(session: AsyncSession) -> list[AuditEntry]:
-    return list((await session.scalars(select(AuditEntry).order_by(AuditEntry.id))).all())
+async def audit_rows(session: AsyncSession, user_id: uuid.UUID) -> list[AuditEntry]:
+    """This test's rows only: the app DB may already hold audit rows from earlier runs."""
+    query = select(AuditEntry).where(AuditEntry.user_id == user_id).order_by(AuditEntry.id)
+    return list((await session.scalars(query)).all())
 
 
 @pytest.mark.integration
@@ -132,7 +134,7 @@ async def test_every_run_writes_one_row_including_blocked_and_crashed(
     with pytest.raises(ProviderError):
         await audited_run(log, ctx, crash)
 
-    rows = await audit_rows(db_session)
+    rows = await audit_rows(db_session, principal.user_id)
     assert [r.status for r in rows] == ["answered", "blocked", "error"]
     assert all(r.user_id == principal.user_id and r.latency_ms >= 0 for r in rows)
     assert rows[1].blocked_reason is not None and rows[2].error == "ProviderError"
