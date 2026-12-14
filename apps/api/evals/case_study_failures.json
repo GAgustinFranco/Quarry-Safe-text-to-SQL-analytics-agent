@@ -1,0 +1,410 @@
+[
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q007",
+  "category": "ambiguous_question",
+  "note": "Asked what defines a business customer although customers.segment = 'business' exists: over-cautious clarification."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q012",
+  "category": "output_shape",
+  "note": "Added an unrequested is_active filter; same rows but price ties ordered differently (no tie-breaker)."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q016",
+  "category": "ambiguous_question",
+  "note": "Asked for a period and revenue source; the gold uses all time and the documented revenue rule."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q022",
+  "category": "ambiguous_question",
+  "note": "Asked which column marks a top-level department (categories.parent_id IS NULL)."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q029",
+  "category": "schema_retrieval",
+  "note": "Retrieval did not return products; the model answered with a constant SELECT 0."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q041",
+  "category": "ambiguous_question",
+  "note": "Asked for a time period; the gold uses all time."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q042",
+  "category": "output_shape",
+  "note": "Right counts with an extra department_id column."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q043",
+  "category": "wrong_join",
+  "note": "LEFT JOIN from categories also lists empty categories (27 rows vs 21)."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q044",
+  "category": "output_shape",
+  "note": "Right customers and revenue but without the first and last name columns."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q056",
+  "category": "aggregation",
+  "note": "Averaged the ratio without multiplying by 100 (a fraction, not a percentage)."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q060",
+  "category": "aggregation",
+  "note": "Grouped by city only; the gold groups by city and country."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q062",
+  "category": "schema_retrieval",
+  "note": "Retrieval did not return shipments; the model answered with a constant NULL."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q070",
+  "category": "business_rule",
+  "note": "Defined revenue orders by succeeded payments instead of the order-status rule."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q074",
+  "category": "output_shape",
+  "note": "Right ranking with extra name and email columns."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q075",
+  "category": "date_logic",
+  "note": "Window started in January 2025, so January growth (vs December 2024) is missing; revenue column dropped."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q077",
+  "category": "schema_retrieval",
+  "note": "categories was not retrieved for a 'department' question, so the model used the leaf category id as the department."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q078",
+  "category": "output_shape",
+  "note": "Right top-3 per country with extra name/email columns and no rank column."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q083",
+  "category": "schema_retrieval",
+  "note": "categories was not retrieved, so the model grouped by leaf category id as 'department' and dropped the sales column."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q088",
+  "category": "schema_retrieval",
+  "note": "categories was not retrieved, so the model grouped by leaf category id (21 rows vs 6 departments)."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q091",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by growth but the question asks for no order."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q093",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by percentage but the question asks for no order."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q094",
+  "category": "provider_error",
+  "note": "Groq rejected the model's structured output (json_validate_failed); no SQL produced."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q095",
+  "category": "output_shape",
+  "note": "Pivoted first vs repeat into two columns of one row; also recomputed order value from its parts."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q096",
+  "category": "output_shape",
+  "note": "Asked 'most first'; ties on units ordered differently (no tie-breaker)."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q098",
+  "category": "ambiguous_question",
+  "note": "Asked which tables record payment attempts although payments.status exists: over-cautious."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q099",
+  "category": "output_shape",
+  "note": "Year and quarter as separate columns instead of one quarter date."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "q100",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by percentage but the question asks for no order."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "s03",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by name but the question asks for no order."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "s04",
+  "category": "unrequested_order",
+  "note": "Right rows (HAVING instead of INTERSECT); the gold orders by country unasked."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "s06",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by count but the question asks for no order."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "b01",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by margin but the question asks for no order."
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "id": "b04",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by success rate but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q012",
+  "category": "output_shape",
+  "note": "Added an unrequested is_active filter; same rows but price ties ordered differently (no tie-breaker)."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q037",
+  "category": "business_rule",
+  "note": "Defined revenue through succeeded, non-refunded payments instead of the order-status rule."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q038",
+  "category": "business_rule",
+  "note": "Revenue as subtotal minus discount (drops shipping); month as 'YYYY-MM' text."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q040",
+  "category": "business_rule",
+  "note": "Excluded returned shipments instead of cancelled/refunded orders."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q043",
+  "category": "wrong_join",
+  "note": "LEFT JOIN from categories also lists empty categories (27 rows vs 21)."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q044",
+  "category": "output_shape",
+  "note": "Right ranking with an extra email column."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q045",
+  "category": "output_shape",
+  "note": "Right ranking without the product name column."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q046",
+  "category": "output_shape",
+  "note": "Right ranking without the product id column."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q052",
+  "category": "output_shape",
+  "note": "Weekday names instead of ISO weekday numbers."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q053",
+  "category": "output_shape",
+  "note": "Right customers with seven extra profile columns."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q054",
+  "category": "output_shape",
+  "note": "Both quarters pivoted into two columns of one row instead of one row per year."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q058",
+  "category": "date_logic",
+  "note": "Month bucket as 'YYYY-MM' text instead of a date, so it cannot equal the gold month."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q059",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by country and segment but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q060",
+  "category": "aggregation",
+  "note": "Grouped by city only; the gold groups by city and country."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q074",
+  "category": "output_shape",
+  "note": "Right ranking with extra name columns."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q075",
+  "category": "date_logic",
+  "note": "Window started in January 2025, so January growth (vs December 2024) is missing; extra previous-revenue column."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q077",
+  "category": "schema_retrieval",
+  "note": "Neither products nor categories was retrieved; the model returned an empty placeholder query."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q078",
+  "category": "output_shape",
+  "note": "Extra name columns and DENSE_RANK instead of one row per rank."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q081",
+  "category": "aggregation",
+  "note": "Averaged per customer (one row each, truncated) instead of one overall average."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q083",
+  "category": "schema_retrieval",
+  "note": "products was not retrieved; the model joined order_items.product_id to a category id."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q085",
+  "category": "aggregation",
+  "note": "GROUP BY customer under COUNT(DISTINCT) returns one row per customer (truncated) instead of a single count."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q087",
+  "category": "date_logic",
+  "note": "Month as 'YYYY-MM' text instead of a date bucket."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q088",
+  "category": "schema_retrieval",
+  "note": "categories was not retrieved; the model guessed it but grouped by leaf category (21 rows vs 6 departments)."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q091",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by growth but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q093",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by percentage but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q094",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by department but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q095",
+  "category": "output_shape",
+  "note": "Labels 'first order'/'repeat order' instead of 'first'/'repeat'; order value recomputed from its parts."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q096",
+  "category": "output_shape",
+  "note": "Right units without the product id column."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q099",
+  "category": "output_shape",
+  "note": "An extra year-over-year percentage column."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "q100",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by percentage but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "s03",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by name but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "s04",
+  "category": "wrong_join",
+  "note": "Used a non-existent customers.created_at (signup_date exists); 3 repairs did not fix it."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "s06",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by count but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "b01",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by margin but the question asks for no order."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "b02",
+  "category": "aggregation",
+  "note": "Counted all deliveries as late (COUNT(*) without the late filter) and filtered on shipped_at, not delivered_at."
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "id": "b04",
+  "category": "unrequested_order",
+  "note": "Right rows; the gold orders by success rate but the question asks for no order."
+ }
+]

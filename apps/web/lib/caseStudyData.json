@@ -1,0 +1,673 @@
+{
+  "categories": {
+    "schema_retrieval": "Schema retrieval missed a needed table",
+    "wrong_join": "Wrong join, table or column",
+    "ambiguous_question": "Ambiguous question (a defensible reading the gold did not take)",
+    "date_logic": "Date logic (periods, buckets, relative dates)",
+    "aggregation": "Aggregation error (wrong measure, grouping, rounding or ratio)",
+    "business_rule": "Business rule missed (revenue excludes cancelled/refunded, ...)",
+    "output_shape": "Right data, wrong shape (extra/missing columns, tie order)",
+    "unrequested_order": "Right rows; the gold fixes an order the question does not ask for",
+    "provider_error": "Provider or format failure (no SQL produced)"
+  },
+  "runs": [
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "generated_at": "2026-12-13T19:10:47+00:00",
+      "overall": {
+        "items": 113,
+        "execution_accuracy": 0.6814159292035398,
+        "valid_sql_rate": 0.9911504424778761,
+        "repaired": 1,
+        "repair_success_rate": 0.0,
+        "blocked_rate": 0.0,
+        "latency_ms_p50": 18053.4,
+        "latency_ms_p95": 24884.2,
+        "tokens_per_item": 1501.0442477876106,
+        "cost_usd": 0.0
+      },
+      "order_lenient_accuracy": 0.7610619469026548,
+      "by_difficulty": {
+        "easy": {
+          "items": 38,
+          "execution_accuracy": 0.9736842105263158,
+          "valid_sql_rate": 1.0,
+          "repaired": 0,
+          "repair_success_rate": null,
+          "blocked_rate": 0.0,
+          "latency_ms_p50": 17968.7,
+          "latency_ms_p95": 23791.3,
+          "tokens_per_item": 1210.5263157894738,
+          "cost_usd": 0.0
+        },
+        "medium": {
+          "items": 44,
+          "execution_accuracy": 0.5681818181818182,
+          "valid_sql_rate": 1.0,
+          "repaired": 0,
+          "repair_success_rate": null,
+          "blocked_rate": 0.0,
+          "latency_ms_p50": 18073.8,
+          "latency_ms_p95": 24686.1,
+          "tokens_per_item": 1558.6363636363637,
+          "cost_usd": 0.0
+        },
+        "hard": {
+          "items": 31,
+          "execution_accuracy": 0.4838709677419355,
+          "valid_sql_rate": 0.967741935483871,
+          "repaired": 1,
+          "repair_success_rate": 0.0,
+          "blocked_rate": 0.0,
+          "latency_ms_p50": 18101.5,
+          "latency_ms_p95": 30556.2,
+          "tokens_per_item": 1775.4193548387098,
+          "cost_usd": 0.0
+        }
+      },
+      "failures": {
+        "output_shape": 12,
+        "unrequested_order": 9,
+        "aggregation": 4,
+        "business_rule": 3,
+        "date_logic": 3,
+        "schema_retrieval": 3,
+        "wrong_join": 2
+      },
+      "misses": [
+        {
+          "id": "q012",
+          "difficulty": "easy",
+          "category": "output_shape",
+          "note": "Added an unrequested is_active filter; same rows but price ties ordered differently (no tie-breaker).",
+          "status": "answered"
+        },
+        {
+          "id": "q037",
+          "difficulty": "medium",
+          "category": "business_rule",
+          "note": "Defined revenue through succeeded, non-refunded payments instead of the order-status rule.",
+          "status": "answered"
+        },
+        {
+          "id": "q038",
+          "difficulty": "medium",
+          "category": "business_rule",
+          "note": "Revenue as subtotal minus discount (drops shipping); month as 'YYYY-MM' text.",
+          "status": "answered"
+        },
+        {
+          "id": "q040",
+          "difficulty": "medium",
+          "category": "business_rule",
+          "note": "Excluded returned shipments instead of cancelled/refunded orders.",
+          "status": "answered"
+        },
+        {
+          "id": "q043",
+          "difficulty": "medium",
+          "category": "wrong_join",
+          "note": "LEFT JOIN from categories also lists empty categories (27 rows vs 21).",
+          "status": "answered"
+        },
+        {
+          "id": "q044",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Right ranking with an extra email column.",
+          "status": "answered"
+        },
+        {
+          "id": "q045",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Right ranking without the product name column.",
+          "status": "answered"
+        },
+        {
+          "id": "q046",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Right ranking without the product id column.",
+          "status": "answered"
+        },
+        {
+          "id": "q052",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Weekday names instead of ISO weekday numbers.",
+          "status": "answered"
+        },
+        {
+          "id": "q053",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Right customers with seven extra profile columns.",
+          "status": "answered"
+        },
+        {
+          "id": "q054",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Both quarters pivoted into two columns of one row instead of one row per year.",
+          "status": "answered"
+        },
+        {
+          "id": "q058",
+          "difficulty": "medium",
+          "category": "date_logic",
+          "note": "Month bucket as 'YYYY-MM' text instead of a date, so it cannot equal the gold month.",
+          "status": "answered"
+        },
+        {
+          "id": "q059",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by country and segment but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "q060",
+          "difficulty": "medium",
+          "category": "aggregation",
+          "note": "Grouped by city only; the gold groups by city and country.",
+          "status": "answered"
+        },
+        {
+          "id": "q074",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Right ranking with extra name columns.",
+          "status": "answered"
+        },
+        {
+          "id": "q075",
+          "difficulty": "hard",
+          "category": "date_logic",
+          "note": "Window started in January 2025, so January growth (vs December 2024) is missing; extra previous-revenue column.",
+          "status": "answered"
+        },
+        {
+          "id": "q077",
+          "difficulty": "hard",
+          "category": "schema_retrieval",
+          "note": "Neither products nor categories was retrieved; the model returned an empty placeholder query.",
+          "status": "answered"
+        },
+        {
+          "id": "q078",
+          "difficulty": "hard",
+          "category": "output_shape",
+          "note": "Extra name columns and DENSE_RANK instead of one row per rank.",
+          "status": "answered"
+        },
+        {
+          "id": "q081",
+          "difficulty": "hard",
+          "category": "aggregation",
+          "note": "Averaged per customer (one row each, truncated) instead of one overall average.",
+          "status": "answered"
+        },
+        {
+          "id": "q083",
+          "difficulty": "hard",
+          "category": "schema_retrieval",
+          "note": "products was not retrieved; the model joined order_items.product_id to a category id.",
+          "status": "answered"
+        },
+        {
+          "id": "q085",
+          "difficulty": "hard",
+          "category": "aggregation",
+          "note": "GROUP BY customer under COUNT(DISTINCT) returns one row per customer (truncated) instead of a single count.",
+          "status": "answered"
+        },
+        {
+          "id": "q087",
+          "difficulty": "hard",
+          "category": "date_logic",
+          "note": "Month as 'YYYY-MM' text instead of a date bucket.",
+          "status": "answered"
+        },
+        {
+          "id": "q088",
+          "difficulty": "hard",
+          "category": "schema_retrieval",
+          "note": "categories was not retrieved; the model guessed it but grouped by leaf category (21 rows vs 6 departments).",
+          "status": "answered"
+        },
+        {
+          "id": "q091",
+          "difficulty": "hard",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by growth but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "q093",
+          "difficulty": "hard",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by percentage but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "q094",
+          "difficulty": "hard",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by department but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "q095",
+          "difficulty": "hard",
+          "category": "output_shape",
+          "note": "Labels 'first order'/'repeat order' instead of 'first'/'repeat'; order value recomputed from its parts.",
+          "status": "answered"
+        },
+        {
+          "id": "q096",
+          "difficulty": "hard",
+          "category": "output_shape",
+          "note": "Right units without the product id column.",
+          "status": "answered"
+        },
+        {
+          "id": "q099",
+          "difficulty": "hard",
+          "category": "output_shape",
+          "note": "An extra year-over-year percentage column.",
+          "status": "answered"
+        },
+        {
+          "id": "q100",
+          "difficulty": "hard",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by percentage but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "s03",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by name but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "s04",
+          "difficulty": "hard",
+          "category": "wrong_join",
+          "note": "Used a non-existent customers.created_at (signup_date exists); 3 repairs did not fix it.",
+          "status": "failed"
+        },
+        {
+          "id": "s06",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by count but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "b01",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by margin but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "b02",
+          "difficulty": "medium",
+          "category": "aggregation",
+          "note": "Counted all deliveries as late (COUNT(*) without the late filter) and filtered on shipped_at, not delivered_at.",
+          "status": "answered"
+        },
+        {
+          "id": "b04",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by success rate but the question asks for no order.",
+          "status": "answered"
+        }
+      ]
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "generated_at": "2026-12-13T18:50:25+00:00",
+      "overall": {
+        "items": 113,
+        "execution_accuracy": 0.7168141592920354,
+        "valid_sql_rate": 0.9469026548672567,
+        "repaired": 1,
+        "repair_success_rate": 1.0,
+        "blocked_rate": 0.0,
+        "latency_ms_p50": 12948.1,
+        "latency_ms_p95": 19510.3,
+        "tokens_per_item": 2071.070796460177,
+        "cost_usd": 0.0
+      },
+      "order_lenient_accuracy": 0.7876106194690266,
+      "by_difficulty": {
+        "easy": {
+          "items": 38,
+          "execution_accuracy": 0.868421052631579,
+          "valid_sql_rate": 0.9210526315789473,
+          "repaired": 0,
+          "repair_success_rate": null,
+          "blocked_rate": 0.0,
+          "latency_ms_p50": 10004.4,
+          "latency_ms_p95": 13858.9,
+          "tokens_per_item": 1669.2105263157894,
+          "cost_usd": 0.0
+        },
+        "medium": {
+          "items": 44,
+          "execution_accuracy": 0.7045454545454546,
+          "valid_sql_rate": 0.9772727272727273,
+          "repaired": 0,
+          "repair_success_rate": null,
+          "blocked_rate": 0.0,
+          "latency_ms_p50": 13450.2,
+          "latency_ms_p95": 19501.5,
+          "tokens_per_item": 2169.1363636363635,
+          "cost_usd": 0.0
+        },
+        "hard": {
+          "items": 31,
+          "execution_accuracy": 0.5483870967741935,
+          "valid_sql_rate": 0.9354838709677419,
+          "repaired": 1,
+          "repair_success_rate": 1.0,
+          "blocked_rate": 0.0,
+          "latency_ms_p50": 14886.3,
+          "latency_ms_p95": 27200.7,
+          "tokens_per_item": 2424.483870967742,
+          "cost_usd": 0.0
+        }
+      },
+      "failures": {
+        "output_shape": 8,
+        "unrequested_order": 8,
+        "ambiguous_question": 5,
+        "schema_retrieval": 5,
+        "aggregation": 2,
+        "wrong_join": 1,
+        "business_rule": 1,
+        "date_logic": 1,
+        "provider_error": 1
+      },
+      "misses": [
+        {
+          "id": "q007",
+          "difficulty": "easy",
+          "category": "ambiguous_question",
+          "note": "Asked what defines a business customer although customers.segment = 'business' exists: over-cautious clarification.",
+          "status": "needs_clarification"
+        },
+        {
+          "id": "q012",
+          "difficulty": "easy",
+          "category": "output_shape",
+          "note": "Added an unrequested is_active filter; same rows but price ties ordered differently (no tie-breaker).",
+          "status": "answered"
+        },
+        {
+          "id": "q016",
+          "difficulty": "easy",
+          "category": "ambiguous_question",
+          "note": "Asked for a period and revenue source; the gold uses all time and the documented revenue rule.",
+          "status": "needs_clarification"
+        },
+        {
+          "id": "q022",
+          "difficulty": "easy",
+          "category": "ambiguous_question",
+          "note": "Asked which column marks a top-level department (categories.parent_id IS NULL).",
+          "status": "needs_clarification"
+        },
+        {
+          "id": "q029",
+          "difficulty": "easy",
+          "category": "schema_retrieval",
+          "note": "Retrieval did not return products; the model answered with a constant SELECT 0.",
+          "status": "answered"
+        },
+        {
+          "id": "q041",
+          "difficulty": "medium",
+          "category": "ambiguous_question",
+          "note": "Asked for a time period; the gold uses all time.",
+          "status": "needs_clarification"
+        },
+        {
+          "id": "q042",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Right counts with an extra department_id column.",
+          "status": "answered"
+        },
+        {
+          "id": "q043",
+          "difficulty": "medium",
+          "category": "wrong_join",
+          "note": "LEFT JOIN from categories also lists empty categories (27 rows vs 21).",
+          "status": "answered"
+        },
+        {
+          "id": "q044",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Right customers and revenue but without the first and last name columns.",
+          "status": "answered"
+        },
+        {
+          "id": "q056",
+          "difficulty": "medium",
+          "category": "aggregation",
+          "note": "Averaged the ratio without multiplying by 100 (a fraction, not a percentage).",
+          "status": "answered"
+        },
+        {
+          "id": "q060",
+          "difficulty": "medium",
+          "category": "aggregation",
+          "note": "Grouped by city only; the gold groups by city and country.",
+          "status": "answered"
+        },
+        {
+          "id": "q062",
+          "difficulty": "medium",
+          "category": "schema_retrieval",
+          "note": "Retrieval did not return shipments; the model answered with a constant NULL.",
+          "status": "answered"
+        },
+        {
+          "id": "q070",
+          "difficulty": "medium",
+          "category": "business_rule",
+          "note": "Defined revenue orders by succeeded payments instead of the order-status rule.",
+          "status": "answered"
+        },
+        {
+          "id": "q074",
+          "difficulty": "medium",
+          "category": "output_shape",
+          "note": "Right ranking with extra name and email columns.",
+          "status": "answered"
+        },
+        {
+          "id": "q075",
+          "difficulty": "hard",
+          "category": "date_logic",
+          "note": "Window started in January 2025, so January growth (vs December 2024) is missing; revenue column dropped.",
+          "status": "answered"
+        },
+        {
+          "id": "q077",
+          "difficulty": "hard",
+          "category": "schema_retrieval",
+          "note": "categories was not retrieved for a 'department' question, so the model used the leaf category id as the department.",
+          "status": "answered"
+        },
+        {
+          "id": "q078",
+          "difficulty": "hard",
+          "category": "output_shape",
+          "note": "Right top-3 per country with extra name/email columns and no rank column.",
+          "status": "answered"
+        },
+        {
+          "id": "q083",
+          "difficulty": "hard",
+          "category": "schema_retrieval",
+          "note": "categories was not retrieved, so the model grouped by leaf category id as 'department' and dropped the sales column.",
+          "status": "answered"
+        },
+        {
+          "id": "q088",
+          "difficulty": "hard",
+          "category": "schema_retrieval",
+          "note": "categories was not retrieved, so the model grouped by leaf category id (21 rows vs 6 departments).",
+          "status": "answered"
+        },
+        {
+          "id": "q091",
+          "difficulty": "hard",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by growth but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "q093",
+          "difficulty": "hard",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by percentage but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "q094",
+          "difficulty": "hard",
+          "category": "provider_error",
+          "note": "Groq rejected the model's structured output (json_validate_failed); no SQL produced.",
+          "status": "error"
+        },
+        {
+          "id": "q095",
+          "difficulty": "hard",
+          "category": "output_shape",
+          "note": "Pivoted first vs repeat into two columns of one row; also recomputed order value from its parts.",
+          "status": "answered"
+        },
+        {
+          "id": "q096",
+          "difficulty": "hard",
+          "category": "output_shape",
+          "note": "Asked 'most first'; ties on units ordered differently (no tie-breaker).",
+          "status": "answered"
+        },
+        {
+          "id": "q098",
+          "difficulty": "hard",
+          "category": "ambiguous_question",
+          "note": "Asked which tables record payment attempts although payments.status exists: over-cautious.",
+          "status": "needs_clarification"
+        },
+        {
+          "id": "q099",
+          "difficulty": "hard",
+          "category": "output_shape",
+          "note": "Year and quarter as separate columns instead of one quarter date.",
+          "status": "answered"
+        },
+        {
+          "id": "q100",
+          "difficulty": "hard",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by percentage but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "s03",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by name but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "s04",
+          "difficulty": "hard",
+          "category": "unrequested_order",
+          "note": "Right rows (HAVING instead of INTERSECT); the gold orders by country unasked.",
+          "status": "answered"
+        },
+        {
+          "id": "s06",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by count but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "b01",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by margin but the question asks for no order.",
+          "status": "answered"
+        },
+        {
+          "id": "b04",
+          "difficulty": "medium",
+          "category": "unrequested_order",
+          "note": "Right rows; the gold orders by success rate but the question asks for no order.",
+          "status": "answered"
+        }
+      ]
+    }
+  ],
+  "ablations": {
+    "model": "gemini-3.5-flash-lite",
+    "items": 32,
+    "variants": [
+      {
+        "variant": "baseline",
+        "description": "hybrid retrieval, up to 3 repairs, zero-shot",
+        "execution_accuracy": 0.6875,
+        "valid_sql_rate": 0.96875,
+        "schema_recall": 1.0,
+        "input_tokens_per_item": 1311.6,
+        "output_tokens_per_item": 132.6,
+        "latency_ms_p50": 19176.7
+      },
+      {
+        "variant": "no_retrieval",
+        "description": "full schema in every prompt",
+        "execution_accuracy": 0.71875,
+        "valid_sql_rate": 1.0,
+        "schema_recall": 1.0,
+        "input_tokens_per_item": 1665.6,
+        "output_tokens_per_item": 131.9,
+        "latency_ms_p50": 21704.9
+      },
+      {
+        "variant": "no_repair",
+        "description": "first rejected or failing SQL ends the run",
+        "execution_accuracy": 0.65625,
+        "valid_sql_rate": 0.96875,
+        "schema_recall": 1.0,
+        "input_tokens_per_item": 1300.8,
+        "output_tokens_per_item": 131.5,
+        "latency_ms_p50": 18514.4
+      },
+      {
+        "variant": "few_shot",
+        "description": "3 demo-DB examples in the prompt",
+        "execution_accuracy": 0.71875,
+        "valid_sql_rate": 1.0,
+        "schema_recall": 1.0,
+        "input_tokens_per_item": 1691.0,
+        "output_tokens_per_item": 138.7,
+        "latency_ms_p50": 19720.0
+      }
+    ]
+  }
+}

@@ -13,7 +13,7 @@ import psycopg
 import pytest
 from catalog_fixtures import SNAPSHOT
 
-from quarry_api.agent import AgentDeps, AgentState, build_graph, prompts, run_agent
+from quarry_api.agent import AgentDeps, AgentState, AgentStatus, build_graph, prompts, run_agent
 from quarry_api.catalog.retrieval import SchemaRetriever, build_catalog
 from quarry_api.config import Settings
 from quarry_api.evals.harness import (
@@ -23,8 +23,11 @@ from quarry_api.evals.harness import (
     build_report,
     compute_metrics,
     load_items,
+    load_results,
     main,
+    pending,
     run_eval,
+    select_items,
     write_report,
 )
 from quarry_api.providers.base import Message
@@ -163,3 +166,57 @@ def test_cli_with_the_oracle_matches_every_gold_result(tmp_path: Path) -> None:
     assert data["overall"]["items"] == 8
     assert data["overall"]["execution_accuracy"] == 1.0
     assert (tmp_path / "execution_accuracy.md").exists()
+
+
+def test_select_items_keeps_listed_ids_in_dataset_order(tmp_path: Path) -> None:
+    ids = tmp_path / "ids.json"
+    ids.write_text(json.dumps([ITEMS[5].id, ITEMS[1].id]), encoding="utf-8")
+    assert [i.id for i in select_items(ITEMS, ids, None)] == [ITEMS[1].id, ITEMS[5].id]
+    assert len(select_items(ITEMS, None, 3)) == 3
+    ids.write_text(json.dumps(["nope"]), encoding="utf-8")
+    with pytest.raises(ValueError, match="nope"):
+        select_items(ITEMS, ids, None)
+
+
+def test_only_rate_limits_and_outages_are_transient() -> None:
+    error = AgentStatus.ERROR.value
+    assert result(status=error, reason="HTTP 429 after 4 attempt(s): quota").transient
+    assert result(status=error, reason="HTTP 503 after 4 attempt(s): busy").transient
+    assert result(status=error, reason="request failed: ReadTimeout").transient
+    assert not result(status=error, reason="HTTP 400 after 1 attempt(s): bad").transient
+    assert not result(status=error, reason="invalid JSON from the model").transient
+    assert not result(status="answered", reason="HTTP 429 after 1 attempt(s)").transient
+
+
+async def test_quota_streak_stops_the_run_and_resume_reruns_only_unfinished(
+    tmp_path: Path,
+) -> None:
+    items = ITEMS[:6]
+    calls: list[str] = []
+    quota = {"left": 2}
+
+    async def agent(question: str) -> AgentState:
+        calls.append(question)
+        if quota["left"] == 0:
+            return {"status": AgentStatus.ERROR, "error": "HTTP 429 after 4 attempt(s): TPD"}
+        quota["left"] -= 1
+        return {"status": AgentStatus.ERROR, "error": "model replied nonsense"}
+
+    async def gold(sql: str) -> QueryResult:
+        return QueryResult(columns=("v",), rows=[(1,)], truncated=None, elapsed_ms=1.0)
+
+    first = await run_eval(items, agent, gold, max_transient_streak=2)
+    assert len(calls) == 4 and len(first) == 4  # 2 model errors, 2 quota errors, then stop
+    assert pending(items, first) == 4
+
+    meta = {"provider": "p", "model": "m"}
+    report = tmp_path / "execution_accuracy.json"
+    report.write_text(json.dumps(build_report(first, meta).to_json()), encoding="utf-8")
+    previous = load_results(report, meta)
+    calls.clear()
+    quota["left"] = 10
+    second = await run_eval(items, agent, gold, previous=previous, max_transient_streak=2)
+    assert len(calls) == 4  # the two model errors are kept, never re-run
+    assert [r.id for r in second] == [i.id for i in items] and pending(items, second) == 0
+    with pytest.raises(ValueError, match="model"):
+        load_results(report, {"provider": "p", "model": "other"})

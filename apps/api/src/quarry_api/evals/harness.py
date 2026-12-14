@@ -1,7 +1,8 @@
 """Execution-accuracy harness: run the agent on the text-to-SQL gold sets and score the results.
 
 Usage (from apps/api; analytics DB seeded, app DB catalog refreshed for the configured embedder):
-``uv run python -m quarry_api.evals.harness [--dataset PATH]... [--limit N] [--out DIR] [--oracle]``
+``uv run python -m quarry_api.evals.harness [--dataset PATH]... [--ids FILE] [--limit N] [--out DIR]
+[--oracle] [--resume]``
 
 Model-agnostic: the LLM comes from settings (`LLM_PROVIDER`, `LLM_MODEL`, ...) like the API's, and
 the report records which one ran. Each item's gold SQL and the agent's SQL run through the same
@@ -11,6 +12,11 @@ loop) and items run one at a time (free-tier rate limits). `--oracle` swaps the 
 answers with the gold SQL: a sanity check of the harness itself (expect 100%), not a model result.
 
 Writes `execution_accuracy.json` (metrics + every item) and `execution_accuracy.md` to `--out`.
+
+Free tiers have daily quotas, so a run may span days: after `MAX_TRANSIENT_STREAK` consecutive
+transient provider failures (HTTP 408/429/5xx, transport errors) the run stops and the report lists
+the rest as pending; `--resume` keeps the finished items of the report in `--out` (same model only)
+and runs the pending and transient-failed ones again. Model mistakes are never re-run.
 """
 
 import argparse
@@ -62,6 +68,8 @@ DEFAULT_OUT = EVALS_DIR / "reports"
 DIFFICULTIES = ("easy", "medium", "hard")
 REPORT_NAME = "execution_accuracy"
 _MAX_REASON_CHARS = 200
+MAX_TRANSIENT_STREAK = 3
+_TRANSIENT = re.compile(r"^(HTTP (408|429|5\d\d) after|request failed: )")
 
 Agent = Callable[[str], Awaitable[AgentState]]
 GoldRunner = Callable[[str], Awaitable[QueryResult]]
@@ -100,6 +108,12 @@ class ItemResult:
     cost_usd: float
     sql: str | None
     reason: str | None  # mismatch reason, error or clarification (None when correct)
+    tables: list[str] | None = None  # tables in the generation prompt (None: never retrieved)
+
+    @property
+    def transient(self) -> bool:
+        """Failed on a rate limit or outage, not on the model's output: worth running again."""
+        return self.status == AgentStatus.ERROR and bool(_TRANSIENT.match(self.reason or ""))
 
 
 @dataclass(frozen=True)
@@ -138,6 +152,11 @@ class Report:
             f"- Model: `{meta['provider']}` / `{meta['model']}`",
             f"- Datasets: {', '.join(meta['datasets'])} ({meta['items']} items)",
             f"- Max repairs: {meta['max_repairs']} · generated {meta['generated_at']}",
+            *(
+                [f"- **Incomplete: {meta['pending']} items pending**"]
+                if meta.get("pending")
+                else []
+            ),
             "",
             "| Difficulty | Items | Exec. accuracy | Valid SQL | Repair success | Blocked "
             "| Latency p50 / p95 (ms) | Tokens / item | Cost (USD) |",
@@ -188,6 +207,34 @@ def load_items(paths: Sequence[Path]) -> list[EvalItem]:
     return items
 
 
+def select_items(
+    items: Sequence[EvalItem], ids_path: Path | None, limit: int | None
+) -> list[EvalItem]:
+    """Keep the items listed in the JSON id list at `ids_path` (dataset order), then `limit`."""
+    if ids_path is not None:
+        wanted = set(json.loads(ids_path.read_text(encoding="utf-8")))
+        missing = wanted - {item.id for item in items}
+        if missing:
+            raise ValueError(f"ids not in the datasets: {sorted(missing)}")
+        items = [item for item in items if item.id in wanted]
+    return list(items)[:limit]
+
+
+def load_results(path: Path, meta: dict[str, Any]) -> list[ItemResult]:
+    """Items of an earlier report at `path` to resume from; empty if there is none.
+
+    Refuses a report of another provider or model: resuming must not mix models in one run.
+    """
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("provider", "model"):
+        if data["meta"].get(key) != meta[key]:
+            found = data["meta"].get(key)
+            raise ValueError(f"{path} was made by {key} {found!r}, not {meta[key]!r}")
+    return [ItemResult(**raw) for raw in data["items"]]
+
+
 def _short(text: str | None) -> str | None:
     return None if text is None else text[:_MAX_REASON_CHARS]
 
@@ -236,6 +283,7 @@ async def evaluate_item(item: EvalItem, agent: Agent, gold: GoldRunner) -> ItemR
         cost_usd=sum(u.cost_usd for u in usages),
         sql=sql,
         reason=_short(reason),
+        tables=sorted(state["tables"]) if "tables" in state else None,
     )
 
 
@@ -244,14 +292,35 @@ async def run_eval(
     agent: Agent,
     gold: GoldRunner,
     progress: Callable[[ItemResult], None] | None = None,
+    previous: Sequence[ItemResult] = (),
+    max_transient_streak: int | None = None,
 ) -> list[ItemResult]:
+    """Evaluate the items in order, reusing finished `previous` results (resume).
+
+    After `max_transient_streak` consecutive transient failures (quota exhausted) the remaining
+    items are skipped: they are missing from the results, i.e. pending.
+    """
+    done = {r.id: r for r in previous if not r.transient}
     results = []
+    streak = 0
     for item in items:
+        if item.id in done:
+            results.append(done[item.id])
+            continue
+        if max_transient_streak is not None and streak >= max_transient_streak:
+            continue
         result = await evaluate_item(item, agent, gold)
+        streak = streak + 1 if result.transient else 0
         if progress:
             progress(result)
         results.append(result)
     return results
+
+
+def pending(items: Sequence[EvalItem], results: Sequence[ItemResult]) -> int:
+    """Items still to run: skipped or failed transiently. A publishable report has 0."""
+    finished = {r.id for r in results if not r.transient}
+    return sum(item.id not in finished for item in items)
 
 
 def _percentile(sorted_values: Sequence[float], q: float) -> float:
@@ -360,10 +429,16 @@ async def eval_resources(settings: Settings) -> AsyncIterator[EvalResources]:
 
 
 async def run(
-    settings: Settings, datasets: Sequence[Path], *, limit: int | None, oracle: bool
+    settings: Settings,
+    datasets: Sequence[Path],
+    *,
+    limit: int | None,
+    oracle: bool,
+    ids: Path | None = None,
+    resume_from: Path | None = None,
 ) -> Report:
     """Build the agent like the API does (minus the approval gate) and evaluate it."""
-    items = load_items(datasets)[:limit]
+    items = select_items(load_items(datasets), ids, limit)
 
     def progress(r: ItemResult) -> None:
         mark = "ok  " if r.correct else "MISS"
@@ -387,36 +462,55 @@ async def run(
             allowed_tables=source.allowed_tables,
         )
         graph = build_graph(deps)
+        meta: dict[str, Any] = {
+            "provider": llm.name,
+            "model": f"{llm.model} (oracle)" if oracle else llm.model,
+            "embedder": res.embedder.model,
+            "datasets": [path.name for path in datasets],
+            "ids": ids.name if ids else None,
+            "items": len(items),
+            "max_repairs": MAX_REPAIRS,
+        }
+        previous = load_results(resume_from, meta) if resume_from else []
 
         async def agent(question: str) -> AgentState:
             return await run_agent(graph, question)
 
-        results = await run_eval(items, agent, gold, progress)
-    meta = {
-        "provider": llm.name,
-        "model": f"{llm.model} (oracle)" if oracle else llm.model,
-        "embedder": res.embedder.model,
-        "datasets": [path.name for path in datasets],
-        "items": len(items),
-        "max_repairs": MAX_REPAIRS,
-        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-    }
+        results = await run_eval(
+            items, agent, gold, progress, previous, max_transient_streak=MAX_TRANSIENT_STREAK
+        )
+    meta["pending"] = pending(items, results)
+    meta["generated_at"] = datetime.now(UTC).isoformat(timespec="seconds")
     return build_report(results, meta)
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Execution accuracy of the text-to-SQL agent.")
     parser.add_argument("--dataset", type=Path, action="append", help="dataset JSON (repeatable)")
+    parser.add_argument("--ids", type=Path, help="JSON list of item ids to evaluate (a subset)")
     parser.add_argument("--limit", type=int, help="evaluate only the first N items")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="report directory")
     parser.add_argument("--oracle", action="store_true", help="fake LLM that returns the gold SQL")
+    parser.add_argument(
+        "--resume", action="store_true", help="keep finished items of the report in --out"
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     datasets = args.dataset or list(DEFAULT_DATASETS)
-    report = asyncio.run(run(get_settings(), datasets, limit=args.limit, oracle=args.oracle))
+    resume_from = args.out / f"{REPORT_NAME}.json" if args.resume else None
+    report = asyncio.run(
+        run(
+            get_settings(),
+            datasets,
+            limit=args.limit,
+            oracle=args.oracle,
+            ids=args.ids,
+            resume_from=resume_from,
+        )
+    )
     json_path, md_path = write_report(report, args.out)
     m = report.overall
     print(
@@ -424,6 +518,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         f"(valid SQL {m.valid_sql_rate:.1%}, blocked {m.blocked_rate:.1%})\n"
         f"wrote {json_path} and {md_path}"
     )
+    if report.meta["pending"]:
+        print(f"{report.meta['pending']} items pending (provider quota?): re-run with --resume")
 
 
 if __name__ == "__main__":

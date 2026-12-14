@@ -182,6 +182,34 @@ Reading it:
   scripted LLM whose first SQL is always rejected: 100% with repairs, 0% (all blocked) without.
 - Real accuracy and cost deltas (and paired CIs via Assay) need real models: T22.
 
+## Case study runs (T22)
+
+Real-model runs on free tiers; results and failure analysis: `docs/CASE_STUDY.md` and the web
+`/case-study` page. Free tiers have daily quotas, so both CLIs can split a run across days:
+
+- `--ids FILE`: evaluate only the item ids in a JSON list. `case_study_ablation_ids.json` is the
+  fixed 32-item ablation subset (stratified by difficulty and category; seed 22): 11 easy,
+  12 medium, 9 hard, 4 of them adapted Spider/BIRD items.
+- Quota stop: after 3 consecutive transient provider failures (HTTP 408/429/5xx or transport
+  errors) the run stops and the report says `Incomplete: N items pending`.
+- `--resume`: keep the finished items of the report already in `--out` (same provider and model,
+  else it refuses) and run the pending and transient-failed ones. Model mistakes are never re-run.
+- Each item stores the tables of its generation prompt (`tables`), so schema recall survives a
+  resume; the ablation table is rebuilt from every variant report of the same model and items.
+
+```bash
+# from apps/api; repeat a command with --resume until it reports no pending items
+LLM_PROVIDER=groq LLM_MODEL=openai/gpt-oss-120b uv run python -m quarry_api.evals.harness \
+  --out evals/reports/t22/groq-gpt-oss-120b
+LLM_PROVIDER=gemini LLM_MODEL=gemini-3.5-flash uv run python -m quarry_api.evals.harness \
+  --out evals/reports/t22/gemini-3.5-flash
+# then label every miss in evals/case_study_failures.json and build the page data
+uv run python -m quarry_api.evals.case_study      # -> apps/web/lib/caseStudyData.json
+```
+
+`case_study.py` refuses incomplete runs and unlabelled misses. The ablation command is in
+`docs/CASE_STUDY.md`.
+
 ## Spider / BIRD subset: licenses and attribution
 
 The 13 adapted items reuse the *question patterns* of the two benchmarks (for example Spider's
