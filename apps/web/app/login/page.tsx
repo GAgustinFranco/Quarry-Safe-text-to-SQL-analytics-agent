@@ -23,7 +23,13 @@ export default function LoginPage() {
       saveToken(access_token, expires_in);
       router.replace("/");
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 401 ? "Invalid email or password." : String(err));
+      setError(
+        err instanceof ApiError && err.status === 401
+          ? "Invalid email or password."
+          : err instanceof Error
+            ? err.message // e.g. the API's 429 "Too many requests. Please try again in N seconds."
+            : String(err),
+      );
       setBusy(false);
     }
   }

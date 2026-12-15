@@ -17,6 +17,7 @@ from quarry_api.auth.security import InvalidToken, create_access_token, decode_a
 from quarry_api.auth.store import AuthStore, Principal
 from quarry_api.config import Settings
 from quarry_api.db import get_session
+from quarry_api.ratelimit import limit_login
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from POST /auth/token")
 _api_key = APIKeyHeader(name="X-API-Key", auto_error=False, description="Key from /auth/api-keys")
@@ -99,7 +100,7 @@ class ApiKeyCreated(ApiKeyInfo):
     key: str = Field(description="Shown only once; store it securely.")
 
 
-@router.post("/token", response_model=TokenResponse)
+@router.post("/token", response_model=TokenResponse, dependencies=[Depends(limit_login)])
 async def login(
     body: LoginRequest,
     session: Session,
