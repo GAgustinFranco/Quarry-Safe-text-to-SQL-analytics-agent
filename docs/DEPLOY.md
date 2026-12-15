@@ -73,10 +73,11 @@ container's `/api` rewrite, and a full SSE run with Groq `openai/gpt-oss-120b` (
 override) answered with validated SQL and 5,000 rows counted. Not checked: Neon and Render
 themselves (needs the owner's accounts), and SSE through Render's proxy.
 
-Unverified on Neon: the seed's `ALTER ROLE ... NOREPLICATION NOBYPASSRLS` needs the admin user to
-hold those attributes (Neon's owner role is a member of `neon_superuser`). If the seed fails there,
-check the error before changing anything: dropping a `NO...` clause weakens nothing only if the
-role never had the attribute.
+Neon's owner role is not a superuser, and PostgreSQL 16+ refuses even a no-op `NOSUPERUSER`,
+`NOREPLICATION` or `NOBYPASSRLS` from such a role ("permission denied to alter role"). The seed
+therefore reads the read-only role's flags from `pg_roles` and emits `NO...` only for those it
+holds: a fresh role gets just `NOINHERIT`; a role that somehow held `SUPERUSER` makes the seed fail
+instead of being left privileged.
 
 ## Operating the demo
 

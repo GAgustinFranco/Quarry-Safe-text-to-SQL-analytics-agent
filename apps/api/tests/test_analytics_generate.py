@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from quarry_api.analytics.generate import AS_OF, COLUMNS, START, Dataset, generate
-from quarry_api.analytics.seed import ALLOWED_TABLES
+from quarry_api.analytics.seed import ALLOWED_TABLES, REVOKED_ATTRIBUTES, revoked_attribute_clauses
 
 
 @pytest.fixture(scope="module")
@@ -61,3 +61,17 @@ def test_restricted_tables_are_not_allow_listed() -> None:
     assert set(ALLOWED_TABLES) <= set(COLUMNS)
     assert "payment_tokens" not in ALLOWED_TABLES
     assert not any(name.startswith("internal.") for name in ALLOWED_TABLES)
+
+
+def test_fresh_role_only_needs_noinherit() -> None:
+    # CREATE ROLE defaults: only INHERIT is on. Neon refuses a no-op NOSUPERUSER from its owner.
+    current = dict.fromkeys(REVOKED_ATTRIBUTES, False) | {"rolinherit": True}
+
+    assert revoked_attribute_clauses(current) == ["NOINHERIT"]
+
+
+def test_every_held_attribute_is_revoked() -> None:
+    current = dict.fromkeys(REVOKED_ATTRIBUTES, True)
+
+    assert revoked_attribute_clauses(current) == list(REVOKED_ATTRIBUTES.values())
+    assert revoked_attribute_clauses(dict.fromkeys(REVOKED_ATTRIBUTES, False)) == []
