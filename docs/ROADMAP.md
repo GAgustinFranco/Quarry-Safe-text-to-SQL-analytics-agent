@@ -140,5 +140,5 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   + validation as defense in depth, pgvector for schema retrieval); `docs/SECURITY.md`; 60-second video
   script; resume bullets.
   - Done when: public URL works; docs complete.
-  - Status: docs, Docker images and `render.yaml` done and verified locally; the public URL needs the
-    owner's Render/Neon accounts (`docs/DEPLOY.md`) and is added to the README after deploying.
+  - Status: deployed 2026-12-15: web on Vercel (https://quarry-safe-text-to-sql-analytics-a.vercel.app), API on Render, DBs on Neon
+    (ADR 0005, `docs/DEPLOY.md`); end-to-end streamed answer verified.

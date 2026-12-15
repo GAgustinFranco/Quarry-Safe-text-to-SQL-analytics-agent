@@ -67,6 +67,14 @@ preview deployments have other origins, so the API rejects them unless you add t
 `CORS_ORIGINS`. The Docker image of the web app (`apps/web/Dockerfile`) still works with the
 `/api` rewrite and `QUARRY_API_URL`, for local runs or any host without a proxy time limit.
 
+## Deployed and checked (2026-12-15)
+
+Live at https://quarry-safe-text-to-sql-analytics-a.vercel.app (web, Vercel) and https://quarry-api-5k1z.onrender.com (API, Render), with both
+databases on Neon `us-east-1`. Checked: `/health` 200; CORS preflight allows only the Vercel origin;
+login, `/datasource` and `/conversations` called directly from the browser; "How many customers are
+there?" streamed every step and answered 5,000 (validated SQL, EXPLAIN cost gate, read-only
+execution, chart). A cold API took ~53 s to answer `/health`.
+
 ## Checked locally (T23)
 
 Both images were built and run against the local Docker DBs: `/health` 200, login through the web

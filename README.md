@@ -6,8 +6,9 @@ Quarry is a text-to-SQL analytics agent. Ask a business question in natural lang
 relevant schema, writes SQL, validates it, runs it read-only on PostgreSQL, repairs it on failure
 and returns a table, a chart and a short summary, streaming each step to the UI.
 
-- **Live demo**: _URL added after deployment (see [docs/DEPLOY.md](docs/DEPLOY.md))_. The demo
-  login is shared on request; free-tier services sleep when idle, so the first request takes ~1 min.
+- **Live demo**: [quarry-safe-text-to-sql-analytics-a.vercel.app](https://quarry-safe-text-to-sql-analytics-a.vercel.app). Demo login: `demo@quarry.example` /
+  `demoquarry2026!` (shared account, read-only demo data). The API runs on a free tier that sleeps
+  when idle, so the first request takes ~1 min; the free LLM quota may run out on busy days.
 - **Results**: [docs/CASE_STUDY.md](docs/CASE_STUDY.md) and the app's `/case-study` page.
 - **Security model**: [docs/SECURITY.md](docs/SECURITY.md).
 
