@@ -8,6 +8,7 @@ purpose: it is a one-shot CLI, and psycopg async does not run on Windows' Proact
 """
 
 from importlib.resources import files
+from typing import LiteralString
 
 import psycopg
 from psycopg import sql
@@ -44,6 +45,27 @@ def load_data(cur: psycopg.Cursor[TupleRow], data: Dataset) -> None:
                 copy.write_row(row)
 
 
+# pg_roles flag -> clause that turns it off. The role must end up with all of them off.
+REVOKED_ATTRIBUTES: dict[str, LiteralString] = {
+    "rolsuper": "NOSUPERUSER",
+    "rolcreatedb": "NOCREATEDB",
+    "rolcreaterole": "NOCREATEROLE",
+    "rolinherit": "NOINHERIT",
+    "rolreplication": "NOREPLICATION",
+    "rolbypassrls": "NOBYPASSRLS",
+}
+
+
+def revoked_attribute_clauses(current: dict[str, bool]) -> list[LiteralString]:
+    """`NO...` clauses for the attributes the role holds now (an empty list when none).
+
+    PostgreSQL 16+ refuses even a no-op `NOSUPERUSER`/`NOREPLICATION`/`NOBYPASSRLS` from an admin
+    without that attribute (managed Postgres such as Neon). Skipping a clause for an attribute that
+    is already off changes nothing; one that is on is still revoked, or the seed fails.
+    """
+    return [clause for flag, clause in REVOKED_ATTRIBUTES.items() if current[flag]]
+
+
 def apply_readonly_role(cur: psycopg.Cursor[TupleRow], settings: Settings) -> None:
     """Create/refresh the read-only login role and grant SELECT on the allow-list only."""
     role = sql.Identifier(settings.analytics_db_readonly_user)
@@ -53,11 +75,23 @@ def apply_readonly_role(cur: psycopg.Cursor[TupleRow], settings: Settings) -> No
     cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (settings.analytics_db_readonly_user,))
     if cur.fetchone() is None:
         cur.execute(sql.SQL("CREATE ROLE {}").format(role))
+    cur.execute(
+        sql.SQL("SELECT {} FROM pg_roles WHERE rolname = %s").format(
+            sql.SQL(", ").join(map(sql.Identifier, REVOKED_ATTRIBUTES))
+        ),
+        (settings.analytics_db_readonly_user,),
+    )
+    current = cur.fetchone()
+    if current is None:
+        raise RuntimeError(f"role {settings.analytics_db_readonly_user} vanished during the seed")
+    revoke = revoked_attribute_clauses(dict(zip(REVOKED_ATTRIBUTES, current, strict=True)))
     statements: list[sql.Composed | sql.SQL] = [
-        sql.SQL(
-            "ALTER ROLE {} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION "
-            "NOBYPASSRLS CONNECTION LIMIT {} PASSWORD {}"
-        ).format(role, sql.Literal(READONLY_CONNECTION_LIMIT), sql.Literal(password)),
+        sql.SQL("ALTER ROLE {} WITH LOGIN {} CONNECTION LIMIT {} PASSWORD {}").format(
+            role,
+            sql.SQL(" ").join(map(sql.SQL, revoke)),
+            sql.Literal(READONLY_CONNECTION_LIMIT),
+            sql.Literal(password),
+        ),
         # Defense in depth: even a granted write would fail inside a read-only transaction.
         sql.SQL("ALTER ROLE {} SET default_transaction_read_only = on").format(role),
         sql.SQL("ALTER ROLE {} SET statement_timeout = {}").format(
