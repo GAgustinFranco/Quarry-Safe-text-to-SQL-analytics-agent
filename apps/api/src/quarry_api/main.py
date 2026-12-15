@@ -16,6 +16,7 @@ from quarry_api.db import create_engine
 from quarry_api.health import router as health_router
 from quarry_api.logging_config import configure_logging
 from quarry_api.middleware import request_context_middleware
+from quarry_api.ratelimit import RateLimits
 from quarry_api.runs import AgentRuntime
 from quarry_api.runs import router as runs_router
 
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
     app.state.agent = AgentRuntime(settings, app.state.sessionmaker)
+    app.state.rate_limits = RateLimits.from_settings(settings)
 
     app.middleware("http")(request_context_middleware)
     if settings.allowed_origins:

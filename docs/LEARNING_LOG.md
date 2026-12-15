@@ -166,3 +166,9 @@ and one likely interview question with a short answer.
 - Concepts: CORS with an exact-origin allow-list and no credentials (Bearer tokens); `NEXT_PUBLIC_*` inlined at build; Neon owner is not superuser, so PG16 refuses no-op `NOSUPERUSER`; `CREATE INDEX CONCURRENTLY` waits for every open transaction.
 - Trade-off: browser calls the API cross-origin (no proxy time limit, no web cold start) at the cost of keeping `CORS_ORIGINS` in sync with the Vercel domain.
 - Q: Why did the first question hang on a fresh database? A: LangGraph's lazy `setup()` ran `CREATE INDEX CONCURRENTLY` inside a request whose own auth transaction was still open, so it waited on itself; migrations now run at container start.
+
+## Hardening — HTTP rate limiting
+- Concepts: sliding-window log per key (login by client IP, runs by user), 429 + `Retry-After`, blocked hits not counted; route-level FastAPI dependency so the limit runs before the graph is built; blocked runs audited as `rate_limited`.
+- `X-Forwarded-For` is client-controlled except the right-hand entries our proxies append: trust exactly N hops from the right (`RATE_LIMIT_TRUSTED_PROXY_HOPS`, Render = 1), else use the socket peer.
+- Trade-off: in-process memory instead of Redis: zero infra and fine for one free instance, but limits reset on restart and would not be shared across instances.
+- Q: Why not take the first IP in X-Forwarded-For? A: Anyone can send a forged header; a proxy appends to it, so the leftmost value is attacker-chosen and would let one client rotate fake IPs to bypass the login limit.

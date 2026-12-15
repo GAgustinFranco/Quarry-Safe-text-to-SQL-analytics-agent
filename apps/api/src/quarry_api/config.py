@@ -85,6 +85,16 @@ class Settings(BaseSettings):
     # Vercel web app. Empty: no CORS headers (the web app's /api rewrite is same-origin).
     cors_origins: str = ""
 
+    # HTTP rate limits (in-process, per instance; see ratelimit.py). Login is keyed by client IP,
+    # runs (questions and approvals together) by authenticated user.
+    rate_limit_enabled: bool = True
+    rate_limit_login: int = Field(default=10, ge=1)
+    rate_limit_login_window_s: int = Field(default=300, ge=1)
+    rate_limit_runs: int = Field(default=20, ge=1)
+    rate_limit_runs_window_s: int = Field(default=600, ge=1)
+    # Proxies in front of the API that append to X-Forwarded-For (Render: 1). 0 ignores the header.
+    rate_limit_trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
+
     @model_validator(mode="after")
     def _real_secret_in_prod(self) -> "Settings":
         secret = self.jwt_secret.get_secret_value()

@@ -30,7 +30,10 @@ def no_env_file(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def settings(no_env_file: None) -> Settings:
     # Port 1 is never a Postgres server, so the real DB probe fails fast.
-    return Settings(environment="test", app_db_port=1, app_db_connect_timeout_s=1)
+    # Rate limiting off: tests that need it enable it explicitly (test_ratelimit.py).
+    return Settings(
+        environment="test", app_db_port=1, app_db_connect_timeout_s=1, rate_limit_enabled=False
+    )
 
 
 @pytest.fixture

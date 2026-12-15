@@ -46,14 +46,16 @@ from quarry_api.analytics.datasource import (
     ensure_read_only,
     inspect_datasource_async,
 )
-from quarry_api.audit import AuditContext, AuditLog, AuditScope, audit_scope
+from quarry_api.audit import AuditContext, AuditEntry, AuditLog, AuditScope, audit_scope
 from quarry_api.auth.routes import CurrentPrincipal
 from quarry_api.auth.store import Principal
 from quarry_api.catalog.retrieval import SchemaRetriever, load_catalog
 from quarry_api.config import Settings
 from quarry_api.conversations import ConversationNotFound, ConversationStore
 from quarry_api.db import get_session
+from quarry_api.logging_config import request_id_var
 from quarry_api.providers.factory import create_embedder, create_http_client, create_llm
+from quarry_api.ratelimit import get_rate_limits, too_many_requests
 from quarry_api.sql.executor import SafeExecutor
 
 logger = logging.getLogger(__name__)
@@ -180,7 +182,33 @@ async def paused_run(run_id: str, principal: CurrentPrincipal, graph: Graph) -> 
     return PausedRun(run_id, state, owned)
 
 
-router = APIRouter(prefix="/runs", tags=["runs"])
+async def limit_runs(request: Request, principal: CurrentPrincipal, audit_log: Audit) -> None:
+    """Throttle runs (questions and approvals share a budget) per user; blocked ones are audited.
+
+    A route dependency, so it runs before the graph is built or the body's conversation is read.
+    """
+    limiter = get_rate_limits(request).runs
+    if limiter is None:
+        return
+    retry_after = limiter.hit(str(principal.user_id))
+    if not retry_after:
+        return
+    run_id = request.path_params.get("run_id")
+    await audit_log.write(
+        AuditEntry(
+            request_id=request_id_var.get(),
+            user_id=principal.user_id,
+            auth_method=principal.method,
+            action="approval" if run_id else "question",
+            run_id=run_id,
+            status="rate_limited",
+            latency_ms=0.0,
+        )
+    )
+    raise too_many_requests(retry_after)
+
+
+router = APIRouter(prefix="/runs", tags=["runs"], dependencies=[Depends(limit_runs)])
 
 
 @router.post("", response_class=EventSourceResponse)

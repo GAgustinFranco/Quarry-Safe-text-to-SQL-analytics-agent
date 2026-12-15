@@ -96,9 +96,11 @@ index (`SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid`) and res
 
 ## Operating the demo
 
-- Abuse limits: there is no HTTP rate limiting yet (`docs/SECURITY.md`); the Groq daily quota is
-  the ceiling and costs nothing when hit. Share the demo login on request rather than publicly
-  if quota runs out.
+- Abuse limits: the API answers 429 with `Retry-After` past 10 logins per IP per 5 min and 20
+  runs per user per 10 min (`RATE_LIMIT_*`, `docs/SECURITY.md`); in memory, so a restart resets
+  them. Keep `RATE_LIMIT_TRUSTED_PROXY_HOPS=1` on Render, or every visitor shares the proxy's IP.
+  The Groq daily quota is still the overall ceiling and costs nothing when hit. Share the demo
+  login on request rather than publicly if quota runs out.
 - Rotate the demo password with a new user and delete the old one in the app DB; rotate
   `JWT_SECRET` in Render to invalidate all tokens.
 - Never set `LLM_INPUT_COST_PER_MTOK`/paid models or a paid provider plan on the demo.

@@ -48,4 +48,12 @@ services:
       # Exact origin of the Vercel web app, e.g. https://quarry.vercel.app (no trailing slash).
       - key: CORS_ORIGINS
         sync: false
+      # Rate limits (defaults: 10 logins/IP/5 min, 20 runs/user/10 min). Render's proxy appends the
+      # client IP to X-Forwarded-For, so trust exactly one hop.
+      - key: RATE_LIMIT_TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: RATE_LIMIT_LOGIN
+        value: "10"
+      - key: RATE_LIMIT_RUNS
+        value: "20"
 

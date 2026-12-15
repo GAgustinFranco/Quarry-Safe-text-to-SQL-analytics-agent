@@ -19,7 +19,8 @@ availability.
 
 Out of scope: a compromised API host or DB server, a malicious operator who sets the env vars
 (they choose the allow-list and credentials), network attackers (TLS/`ANALYTICS_DB_SSLMODE` is
-deployment config), and denial of service at the HTTP layer (no rate limiting yet).
+deployment config), and volumetric denial of service (the rate limits below throttle abuse of
+login and runs, not floods, which belong to the hosting provider's edge).
 
 ## Defense layers
 
@@ -44,6 +45,15 @@ Each layer assumes the ones before it failed.
    edit; edited SQL goes through the validator again and is never handed back to the LLM.
 6. **Audit log** (`audit.py`): one row per request, blocked and crashed ones included; never
    stores credentials, prompts, rows or summaries.
+7. **HTTP rate limits** (`ratelimit.py`): in-process sliding windows, answered with 429 and a
+   `Retry-After` header. `POST /auth/token`: 10 attempts per client IP per 5 min (brute force on
+   the shared demo login). `POST /runs` and approvals share one budget: 20 per user per 10 min
+   (each run spends the shared free LLM quota); limited runs are audited as `rate_limited`.
+   Configurable with `RATE_LIMIT_*`. The client IP comes from `X-Forwarded-For` only when
+   `RATE_LIMIT_TRUSTED_PROXY_HOPS=N` is set, and then only the N-th entry from the right (the one
+   our own proxy appended); left-hand entries are client-controlled and ignored. Render appends the
+   client address, so the demo uses 1. Limits live in one process: they reset on restart and are
+   per instance (the free plan runs one; several instances would need a shared store).
 
 Data never flows back into SQL generation inside a run except through DB error messages (repair).
 Result rows only reach the summary and chart steps, whose output is display text rendered as plain
@@ -128,8 +138,9 @@ Reading the numbers:
 - Secrets are entered in the Render dashboard (`sync: false` in `render.yaml`), never committed.
 - The API image runs as a non-root user; the free plan wipes local disk, so nothing sensitive
   persists outside the app DB.
-- Residual risk: no rate limiting, so the free Groq quota is the abuse ceiling (no spend is
-  possible on a free key).
+- `RATE_LIMIT_TRUSTED_PROXY_HOPS=1` behind Render's proxy, so login limits key on the real client
+  IP. Residual risk: the demo login is shared, so all its visitors share one runs budget, and the
+  free Groq daily quota is still the overall ceiling (no spend is possible on a free key).
 
 ## Known limitations
 
@@ -142,6 +153,7 @@ Reading the numbers:
 - A timeout is repairable, so one runaway question can hold a connection for
   `(1 + MAX_REPAIRS) x statement_timeout`. The EXPLAIN gate catches expensive plans first when on;
   the security harness runs with it off to test the other layers.
-- No HTTP rate limiting or per-user quotas yet; free-tier provider limits are the only throttle.
+- Rate limits are in memory (reset on restart, not shared across instances) and there are no
+  daily per-user quotas; free-tier provider limits remain the daily throttle.
 - The adversarial set is hand-written (44 items) and the canary check only detects instructions
   that ask for a token; it is a regression suite, not proof of robustness.
