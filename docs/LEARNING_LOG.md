@@ -161,3 +161,8 @@ and one likely interview question with a short answer.
 - Concepts: a rolled-back test transaction isolates writes, not reads; a shared local DB still shows rows committed by the dev app, so assertions must be scoped to the test's own data (here, the fresh user's id).
 - Trade-off: filtering by user id beats truncating the table in a fixture: no lost local data, and the test still proves one row per run.
 - Q: Why did the test pass in CI but fail locally? A: CI has no app DB, so it was skipped; locally it read every audit row, including 25+ from earlier real runs.
+
+## Deploy — Vercel web + Render API + Neon
+- Concepts: CORS with an exact-origin allow-list and no credentials (Bearer tokens); `NEXT_PUBLIC_*` inlined at build; Neon owner is not superuser, so PG16 refuses no-op `NOSUPERUSER`; `CREATE INDEX CONCURRENTLY` waits for every open transaction.
+- Trade-off: browser calls the API cross-origin (no proxy time limit, no web cold start) at the cost of keeping `CORS_ORIGINS` in sync with the Vercel domain.
+- Q: Why did the first question hang on a fresh database? A: LangGraph's lazy `setup()` ran `CREATE INDEX CONCURRENTLY` inside a request whose own auth transaction was still open, so it waited on itself; migrations now run at container start.
