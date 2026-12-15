@@ -18,4 +18,4 @@ RUN useradd --create-home --uid 10001 quarry
 USER quarry
 ENV PATH="/srv/quarry/apps/api/.venv/bin:$PATH" ENVIRONMENT=prod
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && exec python -m quarry_api.serve --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "alembic upgrade head && python -m quarry_api.agent.checkpoint && exec python -m quarry_api.serve --host 0.0.0.0 --port ${PORT:-8000}"]

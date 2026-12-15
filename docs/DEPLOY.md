@@ -50,8 +50,9 @@ the browser call the API directly instead, and the API allows that origin via `C
    `sync: false` values: `APP_DB_HOST`, `APP_DB_USER`, `APP_DB_PASSWORD`, `APP_DB_NAME`,
    `ANALYTICS_DB_HOST`, `ANALYTICS_DB_NAME`, `ANALYTICS_DB_READONLY_PASSWORD` (from step 2),
    `GROQ_API_KEY`, and `CORS_ORIGINS` (leave it empty until step 5). `JWT_SECRET` is generated
-   by Render. The container runs `alembic upgrade head` on start, then serves on `$PORT`; Render
-   checks `/health` (200 when the app DB answers).
+   by Render. On start the container runs `alembic upgrade head` and the LangGraph checkpointer
+   migrations (`python -m quarry_api.agent.checkpoint`), then serves on `$PORT`; Render checks
+   `/health` (200 when the app DB answers).
 4. **Vercel**: Add New → Project → import this repository, **Root Directory** `apps/web`
    (framework Next.js, defaults for build and output). Environment variable for Production:
    `NEXT_PUBLIC_API_URL=https://<quarry-api>.onrender.com` (no trailing slash). Deploy.
@@ -78,6 +79,12 @@ Neon's owner role is not a superuser, and PostgreSQL 16+ refuses even a no-op `N
 therefore reads the read-only role's flags from `pg_roles` and emits `NO...` only for those it
 holds: a fresh role gets just `NOINHERIT`; a role that somehow held `SUPERUSER` makes the seed fail
 instead of being left privileged.
+
+Checkpointer migrations run before the server starts, not on the first question: they use
+`CREATE INDEX CONCURRENTLY`, which waits for every open transaction, including the asking
+request's own auth transaction. On a fresh Neon database the first question hung forever until
+this was moved to start-up. If an earlier attempt was interrupted, drop any leftover invalid
+index (`SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid`) and restart.
 
 ## Operating the demo
 
