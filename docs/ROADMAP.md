@@ -142,3 +142,60 @@ Each session executes exactly one task: "Execute TXX per docs/ROADMAP.md".
   - Done when: public URL works; docs complete.
   - Status: deployed 2026-12-15: web on Vercel (https://quarry-safe-text-to-sql-analytics-a.vercel.app), API on Render, DBs on Neon
     (ADR 0005, `docs/DEPLOY.md`); end-to-end streamed answer verified.
+
+## Frontend polish (T24–T31)
+
+Goal: make `apps/web` look and feel like a professional product. Run in order: T24 defines the visual system.
+Rules for every task below:
+- Load the listed skills with the Skill tool BEFORE writing code, and say in the final reply what each one changed.
+- Presentation only: keep the API contract, SSE handling, auth and safety behaviour as they are. Data values and
+  SQL are untrusted: render them as text, never as HTML.
+- From T25 on, read `docs/DESIGN.md` first and use its tokens; no raw colours in components.
+- Justify any new dependency; prefer CSS and what is already installed. Read `apps/web/AGENTS.md` before Next.js code.
+- Check in a real browser at 375, 768 and 1280 px, in light and dark, with the keyboard and with reduced motion.
+- Done also means: lint, typecheck, tests and `npm run build` pass.
+
+- [ ] **T24 [core] Design system** — visual direction, colour tokens (light and dark), type scale and fonts, spacing,
+  radii, focus/hover/active/disabled states; base styles for buttons, inputs, links, code and tables.
+  - Skills: `ui-research`, `frontend-design`, `ui-ux-pro-max`.
+  - Done when: `docs/DESIGN.md` (max 80 lines) records the decisions; existing pages use the tokens in both
+    themes; text contrast meets WCAG AA. No page layout redesign.
+
+- [ ] **T25 [core] Login and app shell** — login that explains what Quarry does and offers one-click demo access
+  (the public demo account from the README); shared header and navigation, theme switch, metadata and favicon.
+  - Skills: `frontend-design`, `emil-design-eng`.
+  - Done when: a first-time visitor understands the product and enters the demo without reading the README;
+    loading (including API cold start), wrong-password and 429 states are clear.
+
+- [ ] **T26 [core] Chat experience** — empty state with clickable example questions, better composer, answer shown
+  before the agent steps, steps live while running and collapsible afterwards, sensible auto-scroll.
+  - Skills: `ui-research`, `choreograph`, `animate`.
+  - Done when: a full run reads clearly from question to answer; auto-scroll never fights the user; retries,
+    clarification, stop and error states still work.
+
+- [ ] **T27 [core] Results** — charts themed for light and dark, better table, SQL syntax highlighting, inline
+  feedback on copy and export, polished SQL editor.
+  - Skills: `dataviz`, `break-ui`.
+  - Done when: every chart kind works in both themes; long, null, huge, single-row and empty results hold up.
+
+- [ ] **T28 [core] Approval and notices** — approval modal that makes cost vs threshold and consequences obvious;
+  consistent data-source, blocked, rejected and error notices.
+  - Skills: `apple-design`, `interrupt-ui`.
+  - Done when: approve, edit, reject and decide-later work by keyboard; focus is trapped and restored; the modal
+    can be closed while it is still opening.
+
+- [ ] **T29 [core] Case study page** — charts for accuracy by difficulty, failures and ablations; readable layout
+  with section navigation and tables that fit or scroll clearly.
+  - Skills: `dataviz`, `frontend-design`.
+  - Done when: all numbers still come from `lib/caseStudyData.json`; caveats stay visible; no page-level
+    horizontal scroll at 375 px.
+
+- [ ] **T30 [core] Motion pass** — audit all motion, add what is missing, remove what has no purpose.
+  - Skills: `find-animation-opportunities`, `improve-animations`, `remove-animations`, `animation-performance`.
+  - Done when: each remaining animation has a stated purpose, is interruptible, runs without dropped frames and
+    respects reduced motion.
+
+- [ ] **T31 [core] Final quality pass** — phone behaviour, accessibility, layout shift and worst-case data on every
+  page; refresh README screenshots if there are any.
+  - Skills: `mobile-native`, `fix-layout-shift`, `web-design-guidelines`, `break-ui`.
+  - Done when: findings are fixed or listed as known limits; no visible layout shift; the deployed site is checked.
