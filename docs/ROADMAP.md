@@ -167,7 +167,7 @@ Rules for every task below:
   - Done when: a first-time visitor understands the product and enters the demo without reading the README;
     loading (including API cold start), wrong-password and 429 states are clear.
 
-- [ ] **T26 [core] Chat experience** — empty state with clickable example questions, better composer, answer shown
+- [x] **T26 [core] Chat experience** — empty state with clickable example questions, better composer, answer shown
   before the agent steps, steps live while running and collapsible afterwards, sensible auto-scroll.
   - Skills: `ui-research`, `choreograph`, `animate`.
   - Done when: a full run reads clearly from question to answer; auto-scroll never fights the user; retries,

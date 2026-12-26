@@ -101,9 +101,41 @@ export function toStep(event: AgentEvent): Step {
   }
 }
 
-/** Steps ordered by `seq`. */
+/** Steps ordered by `seq`. The run's start and end are left out: the question and the answer show them. */
 export function buildTimeline(events: readonly AgentEvent[]): Step[] {
-  return [...events].sort((a, b) => a.seq - b.seq).map(toStep);
+  return [...events]
+    .sort((a, b) => a.seq - b.seq)
+    .filter((e) => e.type !== "run_started" && e.type !== "done")
+    .map(toStep);
+}
+
+/** What the agent is doing now, inferred from its last finished step (the stream only reports results). */
+export function currentActivity(events: readonly AgentEvent[]): string {
+  const last = events.at(-1);
+  switch (last?.type) {
+    case undefined:
+      return "Connecting";
+    case "run_started":
+      return "Reading the question";
+    case "understood":
+      return last.answerable ? "Finding the relevant tables" : "Finishing";
+    case "schema_retrieved":
+      return "Writing the SQL";
+    case "sql_generated":
+      return "Checking the SQL is safe";
+    case "sql_validated":
+      return last.ok ? "Estimating the cost" : "Fixing the SQL";
+    case "cost_estimated":
+      return last.error ? "Fixing the SQL" : last.needs_approval ? "Asking for approval" : "Running the query";
+    case "approval_decided":
+      return last.decision === "reject" ? "Finishing" : "Running the query";
+    case "query_executed":
+      return last.ok ? "Choosing a chart" : "Fixing the SQL";
+    case "chart_recommended":
+      return "Writing the answer";
+    default:
+      return "Finishing";
+  }
 }
 
 /** Number of SQL repair attempts in a run. */

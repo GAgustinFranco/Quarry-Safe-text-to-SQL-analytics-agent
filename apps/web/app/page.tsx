@@ -1,18 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ApprovalModal } from "@/app/components/ApprovalModal";
+import { Composer } from "@/app/components/Composer";
 import { DataSourceBanner } from "@/app/components/DataSourceBanner";
 import { Results, SqlPanel } from "@/app/components/Results";
 import { Timeline } from "@/app/components/Timeline";
 import { api } from "@/lib/api/browser";
-import { ApiError, type ApprovalDecision } from "@/lib/api/client";
+import { ApiError, type ApprovalDecision, type DataSource } from "@/lib/api/client";
 import type { AgentEvent } from "@/lib/api/events";
 import { clearToken } from "@/lib/auth";
-import { lastDone, maxSeq, pendingApproval, rerunQuestion, runError, shiftSeq } from "@/lib/results";
-import { buildTimeline, retryCount, statusLabel } from "@/lib/timeline";
+import { EXAMPLE_QUESTIONS } from "@/lib/examples";
+import { lastDone, maxSeq, pendingApproval, rerunQuestion, rerunSql, runError, shiftSeq } from "@/lib/results";
+import { buildTimeline, currentActivity, retryCount, statusLabel } from "@/lib/timeline";
 import { useAuthed } from "@/lib/useAuthed";
 
 interface Turn {
@@ -24,6 +26,24 @@ interface Turn {
 }
 
 const FAILED = new Set(["blocked", "failed", "error", "rejected"]);
+const STOPPED = "Stopped.";
+
+/** Whether a finished turn has no answer to show (a clarification or an approval request is not a failure). */
+function didFail(turn: Turn): boolean {
+  if (turn.running) return false;
+  const done = lastDone(turn.events);
+  return Boolean(turn.error) || (done ? FAILED.has(done.status) : runError(turn.events) !== undefined);
+}
+
+/** Progress of the latest turn for screen readers; failures are announced by their own alert. */
+function announcement(turn: Turn | undefined): string {
+  if (!turn) return "";
+  if (turn.running) return currentActivity(turn.events);
+  if (turn.error === STOPPED) return STOPPED;
+  const done = lastDone(turn.events);
+  if (didFail(turn) || !done) return "";
+  return `${statusLabel(done.status)}. ${done.summary ?? done.clarification ?? ""}`;
+}
 
 function Outcome({
   turn,
@@ -36,22 +56,20 @@ function Outcome({
   onReview: () => void;
   onRerun: (sql: string) => void;
 }) {
-  const done = lastDone(turn.events);
+  if (turn.running) return null;
+  if (turn.error === STOPPED) return <p className="muted">{STOPPED}</p>;
   if (turn.error) return <p className="error" role="alert">{turn.error}</p>;
+  const done = lastDone(turn.events);
   if (!done) {
-    const failure = turn.running ? undefined : runError(turn.events);
+    const failure = runError(turn.events);
     return failure ? <p className="error" role="alert">{failure.message}</p> : null;
   }
   const text = done.summary ?? done.clarification;
-  const retries = retryCount(turn.events);
   const failed = FAILED.has(done.status);
   return (
     <div className={`outcome ${done.status}`}>
-      <div>
-        <strong>{statusLabel(done.status)}</strong>
-        {retries > 0 && <span className="muted"> · {retries} {retries === 1 ? "retry" : "retries"}</span>}
-      </div>
-      {text && <p>{text}</p>}
+      {(done.status !== "answered" || !text) && <strong>{statusLabel(done.status)}</strong>}
+      {text && <p className="answer">{text}</p>}
       {failed && (
         <p className="error" role="alert">
           {done.error ?? (done.status === "rejected" ? "The query was rejected; nothing was run." : "The run did not complete.")}
@@ -82,9 +100,16 @@ export default function ChatPage() {
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [reviewing, setReviewing] = useState<number | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
+  const [latestInView, setLatestInView] = useState(true);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const latest = useRef<HTMLElement>(null);
+  const scrollToLatest = useRef(false);
   const conversationId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const running = turns.some((t) => t.running);
+  const latestTurn = turns.at(-1);
+  const latestId = latestTurn?.id;
   const reviewTurn = turns.find((t) => t.id === reviewing);
   const approval = reviewTurn ? pendingApproval(reviewTurn.events) : undefined;
 
@@ -93,6 +118,46 @@ export default function ChatPage() {
   }, [authed, router]);
 
   useEffect(() => () => abort.current?.abort(), []);
+
+  useEffect(() => {
+    if (!authed) return;
+    let active = true;
+    api
+      .datasource()
+      .then((s) => active && setSource(s))
+      .catch(() => undefined); // informational; run errors surface in the chat
+    return () => {
+      active = false;
+    };
+  }, [authed]);
+
+  // The only automatic scroll: once per question asked, to bring it to the top. The answer appears right
+  // under it, so nothing has to follow the stream and the page never moves while the user reads.
+  useLayoutEffect(() => {
+    if (!scrollToLatest.current) return;
+    scrollToLatest.current = false;
+    showLatest();
+  }, [turns]);
+
+  useEffect(() => {
+    if (!latest.current) return;
+    // The bottom margin leaves out the strip behind the composer.
+    const observer = new IntersectionObserver(([entry]) => setLatestInView(entry.isIntersecting), {
+      rootMargin: "0px 0px -160px 0px",
+    });
+    observer.observe(latest.current);
+    return () => observer.disconnect();
+  }, [latestId]);
+
+  function showLatest() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    latest.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }
+
+  /** Keep the keyboard in the composer, but never open the on-screen one uninvited. */
+  function focusComposer() {
+    if (window.matchMedia("(pointer: fine)").matches) composer.current?.focus({ preventScroll: true });
+  }
 
   function update(id: number, change: (turn: Turn) => Turn) {
     setTurns((all) => all.map((t) => (t.id === id ? change(t) : t)));
@@ -109,6 +174,8 @@ export default function ChatPage() {
     conversationId.current = null;
     setReviewing(null);
     setTurns([]);
+    setLatestInView(true);
+    focusComposer();
   }
 
   /** Append a stream's events to a turn (shifted by `offset`) and handle errors. */
@@ -123,7 +190,7 @@ export default function ChatPage() {
       if (paused) setReviewing(id);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return signOut();
-      const message = controller.signal.aborted ? "Stopped." : err instanceof Error ? err.message : String(err);
+      const message = controller.signal.aborted ? STOPPED : err instanceof Error ? err.message : String(err);
       update(id, (t) => ({ ...t, running: false, error: message }));
     }
   }
@@ -131,6 +198,8 @@ export default function ChatPage() {
   async function runQuestion(text: string) {
     if (!text || running) return;
     const id = Date.now();
+    scrollToLatest.current = true;
+    focusComposer();
     setTurns((all) => [...all, { id, question: text, events: [], running: true }]);
     const controller = new AbortController();
     abort.current = controller;
@@ -155,8 +224,7 @@ export default function ChatPage() {
     await consume(turn.id, () => api.decide(request.run_id, decision, controller.signal), controller, maxSeq(turn.events));
   }
 
-  function ask(e: FormEvent) {
-    e.preventDefault();
+  function ask() {
     const text = question.trim();
     if (!text || running) return;
     setQuestion("");
@@ -165,33 +233,76 @@ export default function ChatPage() {
 
   if (!authed) return null;
 
+  const status = latestTurn && !running ? lastDone(latestTurn.events)?.status : undefined;
+  const placeholder = running
+    ? "Write your next question…"
+    : status === "needs_clarification"
+      ? "Add the missing detail…"
+      : turns.length > 0
+        ? "Ask a follow-up…"
+        : "Ask a question about your data…";
+  const demo = !source || source.kind === "demo";
+
   return (
     <main className="chat">
-      <h1 className="visually-hidden">Chat</h1>
-      {turns.length > 0 && (
-        <div className="actions">
-          <button type="button" onClick={newConversation} disabled={running}>
-            New conversation
-          </button>
-        </div>
-      )}
-      <DataSourceBanner />
+      <DataSourceBanner source={source} />
+      <p className="visually-hidden" role="status">
+        {announcement(latestTurn)}
+      </p>
 
-      <section className="turns">
-        {turns.length === 0 && <p className="muted">Ask a question about the analytics database.</p>}
-        {turns.map((turn) => (
-          <article key={turn.id} className="turn">
-            <p className="question">{turn.question}</p>
-            <Timeline steps={buildTimeline(turn.events)} running={turn.running} />
-            <Outcome
-              turn={turn}
-              busy={running}
-              onReview={() => setReviewing(turn.id)}
-              onRerun={(sql) => void runQuestion(rerunQuestion(sql))}
-            />
-          </article>
-        ))}
-      </section>
+      {turns.length === 0 ? (
+        <section className="empty-chat">
+          <h1>What do you want to know?</h1>
+          <p className="muted">
+            Quarry writes the SQL, checks that it only reads data, runs it and shows its work.
+            {demo && " The demo database is an online shop, with orders from 2024 and 2025."}
+          </p>
+          {demo && source?.read_only !== false && (
+            <ul>
+              {EXAMPLE_QUESTIONS.map((q) => (
+                <li key={q}>
+                  <button type="button" onClick={() => void runQuestion(q)}>
+                    {q}
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <path d="M3 8h10M9 4l4 4-4 4" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <section className="turns">
+          <h1 className="visually-hidden">Chat</h1>
+          {turns.map((turn) => {
+            const sql = rerunSql(turn.question);
+            return (
+              <article key={turn.id} ref={turn.id === latestId ? latest : undefined} className="turn">
+                <h2 className="question">{sql === undefined ? turn.question : "Run my edited SQL"}</h2>
+                {sql !== undefined && (
+                  <pre className="sql">
+                    <code>{sql}</code>
+                  </pre>
+                )}
+                <Outcome
+                  turn={turn}
+                  busy={running}
+                  onReview={() => setReviewing(turn.id)}
+                  onRerun={(edited) => void runQuestion(rerunQuestion(edited))}
+                />
+                <Timeline
+                  steps={buildTimeline(turn.events)}
+                  running={turn.running}
+                  activity={currentActivity(turn.events)}
+                  retries={retryCount(turn.events)}
+                  failed={didFail(turn)}
+                />
+              </article>
+            );
+          })}
+        </section>
+      )}
 
       {reviewTurn && approval && (
         <ApprovalModal
@@ -203,24 +314,23 @@ export default function ChatPage() {
         />
       )}
 
-      <form className="ask" onSubmit={ask}>
-        <input
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="e.g. Top 5 customers by revenue last year"
-          maxLength={2000}
-          aria-label="Question"
-        />
-        {running ? (
-          <button type="button" onClick={() => abort.current?.abort()}>
-            Stop
-          </button>
-        ) : (
-          <button type="submit" disabled={!question.trim()}>
-            Ask
+      <div className="ask">
+        {!latestInView && (
+          <button type="button" className="jump" onClick={() => (showLatest(), focusComposer())}>
+            Jump to latest
           </button>
         )}
-      </form>
+        <Composer
+          ref={composer}
+          value={question}
+          placeholder={placeholder}
+          running={running}
+          onChange={setQuestion}
+          onAsk={ask}
+          onStop={() => (abort.current?.abort(), focusComposer())}
+          onNew={turns.length > 0 && !running ? newConversation : undefined}
+        />
+      </div>
     </main>
   );
 }

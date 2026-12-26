@@ -182,3 +182,8 @@ and one likely interview question with a short answer.
 - Concepts: a tiny blocking inline script in `<head>` restores the saved theme before the first paint; `useSyncExternalStore` with a server snapshot for client-only state; errors mapped to what the visitor can do next; warming a sleeping API with `/health` while the page is read.
 - Trade-off: the demo password ships in the bundle. It is already public in the README and the account is read-only, and in exchange entering takes one click.
 - Q: Why not read the saved theme in `useEffect`? A: Effects run after the browser has painted the server HTML, so a dark-theme user would see a light flash; rendering it on the server instead would need a cookie and make every page dynamic.
+
+## T26 — Chat experience
+- Concepts: progress label derived from the last finished event (the stream only reports results); native `<details>` controlled by React with a user override; `IntersectionObserver` for "Jump to latest"; `field-sizing: content` for an auto-growing textarea; one `role="status"` line instead of a live region over the whole step list.
+- Trade-off: each question scrolls to the top once and nothing follows the stream. Long live steps can run below the fold, but the page never moves while someone reads and the answer lands in view.
+- Q: Why not stick to the bottom like most chats? A: Here the answer appears above the steps, so following the bottom would scroll away from it; anchoring the question needs no logic to detect that the user scrolled.

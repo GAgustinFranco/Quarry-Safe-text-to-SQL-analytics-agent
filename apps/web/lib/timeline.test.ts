@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AgentEvent } from "./api/events";
-import { buildTimeline, retryCount } from "./timeline";
+import { buildTimeline, currentActivity, retryCount } from "./timeline";
 
 const run: AgentEvent[] = [
   { type: "sql_generated", seq: 3, repair: 0, sql: "SELECT bad" },
@@ -18,20 +18,17 @@ describe("buildTimeline", () => {
   it("orders by seq and shows schema, SQL, validation and retries", () => {
     const steps = buildTimeline(run);
     expect(steps.map((s) => s.title)).toEqual([
-      "Run started",
       "Schema retrieved",
       "SQL generated",
       "Validation failed",
       "SQL repaired (retry 1)",
       "SQL validated",
       "Query executed",
-      "Done: Answered",
     ]);
-    expect(steps[1].tables).toEqual(["sales.orders"]);
-    expect(steps[3]).toMatchObject({ tone: "error", detail: "unknown_table: no such table" });
-    expect(steps[5].sql).toBe("SELECT 1 LIMIT 100");
-    expect(steps[6].detail).toBe("1 rows");
-    expect(steps[7].tone).toBe("ok");
+    expect(steps[0].tables).toEqual(["sales.orders"]);
+    expect(steps[2]).toMatchObject({ tone: "error", detail: "unknown_table: no such table" });
+    expect(steps[4].sql).toBe("SELECT 1 LIMIT 100");
+    expect(steps[5].detail).toBe("1 rows");
   });
 
   it("flags approval and errors", () => {
@@ -40,7 +37,7 @@ describe("buildTimeline", () => {
       { type: "error", seq: 2, code: "provider_error", message: "rate limited" },
       { type: "done", seq: 3, run_id: "r", status: "error" },
     ]);
-    expect(steps.map((s) => s.tone)).toEqual(["warn", "error", "error"]);
+    expect(steps.map((s) => s.tone)).toEqual(["warn", "error"]);
     expect(steps[0].sql).toBe("SELECT *");
   });
 });
@@ -49,5 +46,20 @@ describe("retryCount", () => {
   it("counts repairs only", () => {
     expect(retryCount(run)).toBe(1);
     expect(retryCount([])).toBe(0);
+  });
+});
+
+describe("currentActivity", () => {
+  it("names the step that follows the last event", () => {
+    expect(run.toSorted((a, b) => a.seq - b.seq).map((_, i, all) => currentActivity(all.slice(0, i)))).toEqual([
+      "Connecting",
+      "Reading the question",
+      "Writing the SQL",
+      "Checking the SQL is safe",
+      "Fixing the SQL",
+      "Checking the SQL is safe",
+      "Estimating the cost",
+      "Choosing a chart",
+    ]);
   });
 });

@@ -1,25 +1,7 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
-import { api } from "@/lib/api/browser";
 import type { DataSource } from "@/lib/api/client";
 
 /** Warns when the agent queries a bring-your-own database, or when its role failed the read-only check. */
-export function DataSourceBanner() {
-  const [source, setSource] = useState<DataSource | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    api
-      .datasource()
-      .then((s) => active && setSource(s))
-      .catch(() => undefined); // the banner is informational; run errors surface in the chat
-    return () => {
-      active = false;
-    };
-  }, []);
-
+export function DataSourceBanner({ source }: { source: DataSource | null }) {
   if (!source || (source.kind === "demo" && source.read_only && source.warnings.length === 0)) return null;
   const unsafe = !source.read_only;
   return (
