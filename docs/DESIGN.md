@@ -36,6 +36,7 @@ Never write a separate dark rule: fix the token.
 | `--error` / `--info` | `#b3261e` / `#4a55b5` | `#ff9a8d` / `#aab4ff` | failure / neutral step |
 | `--slab` / `--on-slab` | `#1b2a30` / `#e2eaeb` | `#10181c` / `#e2eaeb` | SQL and code blocks |
 | `--on-slab-accent` | `#6cc5d9` | `#6cc5d9` | the parts of the SQL a check refers to |
+| `--sql-keyword/string/number/comment` | same | same | SQL highlighting, only on the slab (at least 6:1) |
 
 Also: `--accent-hover`, `--accent-active`, `--on-accent`, `--slab-border`, `--scrim`.
 
@@ -77,3 +78,11 @@ One primary button (`type="submit"`) per group; `.danger` is outlined. Colour ch
 - Order is question (heading), answer (card), agent steps (one folded line). Steps open only while live or after a failure.
 - One automatic scroll per question, to bring it to the top; nothing follows the stream.
 - Motion on `--ease-out`: the answer rises 8 px in 240 ms, new steps fade in 200 ms. Reduced motion only fades.
+
+## Results
+
+- One measure per category: horizontal bars with the value at the tip. Dates: columns or lines. Measures more than
+  10 times apart get one panel each, never a second axis. Nulls are gaps. Too many bars or series: only the table.
+- Series names and cells are untrusted text: never object keys, never HTML. Charts do not animate.
+- Table: identifiers and years keep their digits, other numbers get separators, long text folds after three lines.
+- A button reports its own result in place (`FeedbackButton`), for two seconds and without changing width.

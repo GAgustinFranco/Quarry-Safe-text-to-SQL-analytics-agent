@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { FeedbackButton } from "@/app/components/FeedbackButton";
 import { ResultChart } from "@/app/components/ResultChart";
-import { type DoneEvent, buildChart, formatCell, isNumericColumn, toCsv } from "@/lib/results";
+import { type DoneEvent, buildChart, columnFormatter, formatCell, isNumericColumn, toCsv } from "@/lib/results";
 
-const MAX_QUESTION = 2000;
+/** Rows drawn at first: a full result (1,000 rows by default) makes the page slow for no reader's benefit. */
+const FIRST_ROWS = 100;
+const LONG_TEXT = 120;
 
 function downloadCsv(done: DoneEvent) {
   // BOM so spreadsheet apps read UTF-8; the text itself is guarded against formula injection.
-  const blob = new Blob(["﻿", toCsv(done.columns ?? [], done.rows ?? [])], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF", toCsv(done.columns ?? [], done.rows ?? [])], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -18,99 +21,81 @@ function downloadCsv(done: DoneEvent) {
   URL.revokeObjectURL(url);
 }
 
-export function DataTable({ columns, rows }: { columns: string[]; rows: unknown[][] }) {
-  const numeric = columns.map((_, i) => isNumericColumn(rows, i));
-  return (
-    <div className="table-wrap">
-      <table className="data">
-        <thead>
-          <tr>
-            {columns.map((c, i) => (
-              <th key={i} className={numeric[i] ? "num" : undefined} scope="col">
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, r) => (
-            <tr key={r}>
-              {row.map((cell, i) => (
-                <td key={i} className={[numeric[i] && "num", cell === null && "null"].filter(Boolean).join(" ") || undefined}>
-                  {formatCell(cell)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+function CellText({ value, text }: { value: unknown; text: string }) {
+  if (text === "") return <span className="null">empty</span>;
+  if (text.length > LONG_TEXT || text.split("\n", 4).length > 3) {
+    return (
+      <details className="cell">
+        <summary>
+          <span className="clamp">{text}</span>
+          <span className="more">Show more</span>
+          <span className="less">Show less</span>
+        </summary>
+      </details>
+    );
+  }
+  if (text.length > 30) return <div className="cell">{text}</div>;
+  const exact = formatCell(value);
+  return exact === text ? text : <span title={exact}>{text}</span>;
 }
 
-/**
- * SQL viewer with an editor. Re-running sends the edited SQL as a follow-up question, so it goes
- * through the whole agent path again (validator, cost gate, read-only executor), never around it.
- */
-export function SqlPanel({
-  sql,
-  disabled,
-  onRerun,
-  rerunQuestion,
-}: {
-  sql: string;
-  disabled: boolean;
-  onRerun: (sql: string) => void;
-  rerunQuestion: (sql: string) => string;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(sql);
-  const tooLong = rerunQuestion(draft).length > MAX_QUESTION;
+export function DataTable({ columns, rows }: { columns: string[]; rows: unknown[][] }) {
+  const [all, setAll] = useState(false);
+  const region = useRef<HTMLDivElement>(null);
+  const numeric = columns.map((_, i) => isNumericColumn(rows, i));
+  const format = columns.map((c, i) => columnFormatter(c, rows, i));
+  const shown = all ? rows : rows.slice(0, FIRST_ROWS);
 
-  if (!editing) {
-    return (
-      <div className="sql-panel">
-        <pre className="sql">
-          <code>{sql}</code>
-        </pre>
-        <div className="row">
-          <button type="button" onClick={() => navigator.clipboard?.writeText(sql)}>
-            Copy SQL
-          </button>
-          <button type="button" onClick={() => (setDraft(sql), setEditing(true))} disabled={disabled}>
-            Edit &amp; re-run
-          </button>
-        </div>
-      </div>
-    );
+  function showAll() {
+    setAll(true);
+    region.current?.focus({ preventScroll: true }); // the button goes away
   }
 
   return (
-    <div className="sql-panel">
-      <textarea
-        className="sql-editor"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        rows={Math.min(14, Math.max(4, draft.split("\n").length + 1))}
-        spellCheck={false}
-        aria-label="SQL editor"
-      />
-      {tooLong && <p className="error">The query is too long to re-run (max {MAX_QUESTION} characters).</p>}
-      <div className="row">
-        <button
-          type="submit"
-          onClick={() => (setEditing(false), onRerun(draft))}
-          disabled={disabled || !draft.trim() || tooLong}
-        >
-          Re-run
-        </button>
-        <button type="button" onClick={() => setEditing(false)}>
-          Cancel
-        </button>
-        <span className="muted small">Runs as a new question through the same safety checks.</span>
+    <>
+      {/* Focusable, so the keyboard can scroll it. */}
+      <div ref={region} className="table-wrap" role="region" aria-label="Result table" tabIndex={0}>
+        <table className="data">
+          <thead>
+            <tr>
+              {columns.map((c, i) => (
+                <th key={i} className={numeric[i] ? "num" : undefined} scope="col">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((row, r) => (
+              <tr key={r}>
+                {row.map((cell, i) => (
+                  <td key={i} className={[numeric[i] && "num", (cell ?? null) === null && "null"].filter(Boolean).join(" ") || undefined}>
+                    <CellText value={cell} text={format[i](cell)} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-    </div>
+      {shown.length < rows.length && (
+        <div className="row">
+          <button type="button" onClick={showAll}>
+            Show all {rows.length.toLocaleString("en-US")} rows
+          </button>
+          <span className="muted small">Showing the first {FIRST_ROWS}.</span>
+        </div>
+      )}
+    </>
   );
+}
+
+function rowSummary(done: DoneEvent, count: number): string {
+  const rows = `${count.toLocaleString("en-US")} ${count === 1 ? "row" : "rows"}`;
+  if (!done.truncated) return rows;
+  return done.truncated === "size_limit"
+    ? `First ${rows}; the rest is over the size limit`
+    : `First ${rows}; the query returned more`;
 }
 
 /** Result of an answered run: chart from the spec, data table, CSV export; or the empty state. */
@@ -123,7 +108,9 @@ export function Results({ done }: { done: DoneEvent }) {
   if (rows.length === 0) {
     return (
       <p className="empty" role="status">
-        The query ran successfully but returned no rows. Try widening the filters or the date range.
+        {done.truncated
+          ? "The result is too large to show. Ask for fewer columns or shorter text."
+          : "The query ran successfully but returned no rows. Try widening the filters or the date range."}
       </p>
     );
   }
@@ -141,13 +128,12 @@ export function Results({ done }: { done: DoneEvent }) {
             </button>
           </div>
         )}
-        <span className="muted small">
-          {done.row_count ?? rows.length} rows
-          {done.truncated && ` · truncated (${done.truncated})`}
-        </span>
-        <button type="button" className="push" onClick={() => downloadCsv(done)}>
-          Export CSV
-        </button>
+        <span className="count muted small">{rowSummary(done, done.row_count ?? rows.length)}</span>
+        <FeedbackButton
+          className="push"
+          labels={{ idle: "Export CSV", done: "Exported", failed: "Couldn't export" }}
+          action={() => downloadCsv(done)}
+        />
       </div>
       {chart && view === "chart" ? <ResultChart model={chart} /> : <DataTable columns={columns} rows={rows} />}
     </div>

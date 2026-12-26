@@ -6,7 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApprovalModal } from "@/app/components/ApprovalModal";
 import { Composer } from "@/app/components/Composer";
 import { DataSourceBanner } from "@/app/components/DataSourceBanner";
-import { Results, SqlPanel } from "@/app/components/Results";
+import { Results } from "@/app/components/Results";
+import { SqlCode, SqlPanel } from "@/app/components/Sql";
 import { Timeline } from "@/app/components/Timeline";
 import { api } from "@/lib/api/browser";
 import { ApiError, type ApprovalDecision, type DataSource } from "@/lib/api/client";
@@ -282,7 +283,7 @@ export default function ChatPage() {
                 <h2 className="question">{sql === undefined ? turn.question : "Run my edited SQL"}</h2>
                 {sql !== undefined && (
                   <pre className="sql">
-                    <code>{sql}</code>
+                    <SqlCode sql={sql} />
                   </pre>
                 )}
                 <Outcome

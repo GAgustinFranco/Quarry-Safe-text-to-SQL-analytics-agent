@@ -5,7 +5,6 @@ export type ChartSpec = components["schemas"]["ChartSpec"];
 export type DoneEvent = Extract<AgentEvent, { type: "done" }>;
 export type ApprovalRequiredEvent = Extract<AgentEvent, { type: "approval_required" }>;
 export type Cell = unknown;
-export type Datum = Record<string, string | number | null>;
 
 /** The latest `done` of a turn: an approval stream adds a second one after `awaiting_approval`. */
 export function lastDone(events: readonly AgentEvent[]): DoneEvent | undefined {
@@ -70,18 +69,119 @@ export function toCsv(columns: readonly string[], rows: readonly Cell[][]): stri
   return [columns, ...rows].map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n";
 }
 
+const ISO_DATE = /^(\d{4})-(\d\d)(?:-(\d\d)(?:[T ](\d\d:\d\d)(:\d\d)?(?:\.\d+)?(?:Z|[+-]\d\d(?::?\d\d)?)?)?)?$/;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** ISO dates split by hand: `new Date` would move them to the reader's time zone. */
+function dateParts(values: readonly Cell[]): (RegExpExecArray | null)[] | null {
+  const parts = values.map((v) => (typeof v === "string" ? ISO_DATE.exec(v) : null));
+  const valid = values.every((v, i) => v === null || v === undefined || (parts[i] !== null && MONTHS[Number(parts[i][2]) - 1]));
+  return valid && parts.some(Boolean) ? parts : null;
+}
+
+const isMidnight = (p: RegExpExecArray | null) => !p || ((p[4] ?? "00:00") === "00:00" && (p[5] ?? ":00") === ":00");
+
+/** Digits grouped by thousands without going through a float, so long decimals keep every digit. */
+export function groupDigits(value: string | number): string {
+  const match = /^([+-]?)(0|[1-9]\d*)(\.\d+)?$/.exec(String(value));
+  if (!match) return String(value);
+  return match[1] + match[2].replace(/\B(?=(\d{3})+$)/g, ",") + (match[3] ?? "");
+}
+
+/** Columns whose numbers are names: `customer_id`, `customerId`, `year`. */
+const isLabelColumn = (name: string) => /(^|[_\s])(id|year|code|zip|postcode|phone)$/i.test(name) || /[a-z]Id$/.test(name);
+const MAX_DECIMALS = 4;
+
+function formatNumeric(value: Cell, grouped: boolean): string {
+  const text = String(value).trim();
+  const n = Number(text);
+  if (n === 0) return "0";
+  const decimals = /^[+-]?\d+\.(\d+)$/.exec(text)?.[1].length ?? 0;
+  if (decimals <= MAX_DECIMALS || Math.abs(n) >= 1e11) return grouped ? groupDigits(text) : text;
+  if (Math.abs(n) < 1) return String(Number(n.toPrecision(MAX_DECIMALS)));
+  return grouped ? groupDigits(n.toFixed(MAX_DECIMALS)) : n.toFixed(MAX_DECIMALS);
+}
+
+/**
+ * How the table shows one column. Identifiers, years and small integers keep their digits as they are;
+ * other numbers get thousands separators and at most four decimals; dates at midnight lose the time.
+ */
+export function columnFormatter(name: string, rows: readonly Cell[][], index: number): (value: Cell) => string {
+  const values = rows.map((r) => r[index]).filter((v) => v !== null && v !== undefined);
+  if (isNumericColumn(rows, index)) {
+    const small = values.every((v) => Number.isInteger(toNumber(v)) && Math.abs(toNumber(v) ?? 0) < 10_000);
+    const grouped = !small && !isLabelColumn(name);
+    // "007" is a code, not a number.
+    if (values.some((v) => /^[+-]?0\d/.test(String(v)))) return formatCell;
+    return (v) => (v === null || v === undefined ? "NULL" : formatNumeric(v, grouped));
+  }
+  const dates = dateParts(values);
+  if (dates) {
+    const dateOnly = dates.every(isMidnight);
+    return (v) => (typeof v !== "string" ? formatCell(v) : dateOnly ? v.slice(0, 10) : v.replace("T", " "));
+  }
+  return formatCell;
+}
+
+/** Axis labels: "Jan 2024" when every date starts a month, "2024" when every one starts a year. */
+function axisLabels(values: readonly Cell[]): { labels: string[]; dates: boolean } {
+  const parts = dateParts(values);
+  if (!parts) return { labels: values.map(formatCell), dates: false };
+  const present = parts.filter((p) => p !== null);
+  const midnight = present.every(isMidnight);
+  const monthly = midnight && present.every((p) => (p[3] ?? "01") === "01");
+  const yearly = monthly && present.every((p) => p[2] === "01") && new Set(present.map((p) => p[1])).size > 1;
+  const labels = parts.map((p) => {
+    if (!p) return "NULL";
+    const month = MONTHS[Number(p[2]) - 1];
+    if (yearly) return p[1];
+    if (monthly) return `${month} ${p[1]}`;
+    const day = `${month} ${Number(p[3])}, ${p[1]}`;
+    return midnight ? day : `${day} ${p[4]}${p[5] ?? ""}`;
+  });
+  return { labels, dates: true };
+}
+
+/** Number for an axis tick or a bar label. `compact` is decided per chart, so one axis has one style. */
+export function shortNumber(n: number, compact = false): string {
+  const size = Math.abs(n);
+  if (size >= 1e15) return n.toExponential(2);
+  if (size > 0 && size < 1) return n.toLocaleString("en-US", { maximumSignificantDigits: 3 });
+  return n.toLocaleString("en-US", { maximumFractionDigits: 2, ...(compact && { notation: "compact" }) });
+}
+
 /** Categorical palette slots; more series than this falls back to the table (no cycled hues). */
 export const MAX_SERIES = 8;
+/** More bars than this are unreadable: dates become a line, categories fall back to the table. */
+export const MAX_BARS = 60;
+/** Measures on one axis; past this ratio the small one looks like zero, so each gets its own panel. */
+const MAX_SCALE_RATIO = 10;
+
+/**
+ * One x position. Values sit in an array, in the order of `names`: names come from the data, so they
+ * must never be object keys (a series called like the x column would overwrite it).
+ */
+export type Datum = { x: string; v: (number | null)[] };
 
 export type ChartModel =
-  | { kind: "single_value"; label: string; value: string }
-  | { kind: "line" | "bar"; x: string; keys: string[]; data: Datum[] }
-  | { kind: "histogram"; keys: ["count"]; data: Datum[] }
-  | { kind: "scatter"; x: string; y: string; data: Datum[] };
+  | { kind: "single_value"; label: string; value: string; context: { label: string; value: string }[] }
+  | {
+      kind: "line" | "bar";
+      x: string;
+      /** Shown above the chart; null when the legend already names the measures. */
+      title: string | null;
+      names: string[];
+      /** Indexes of `names` drawn together: one panel, or one per measure when their scales differ. */
+      panels: number[][];
+      horizontal: boolean;
+      data: Datum[];
+    }
+  | { kind: "histogram"; x: string; data: Datum[] }
+  | { kind: "scatter"; x: string; y: string; data: { x: number; y: number }[] };
 
 /**
  * Turn the chart spec and result rows into what Recharts draws, or null when the spec does not fit
- * the data (then the table alone is shown). Series values become one numeric key per series.
+ * the data (then the table alone is shown). Series values become one entry of `names` per series.
  */
 export function buildChart(spec: ChartSpec | null | undefined, columns: readonly string[], rows: readonly Cell[][]): ChartModel | null {
   if (!spec || spec.type === "table" || rows.length === 0) return null;
@@ -93,21 +193,26 @@ export function buildChart(spec: ChartSpec | null | undefined, columns: readonly
   switch (spec.type) {
     case "single_value": {
       const [y] = ys;
-      const n = toNumber(rows[0][y.i]);
-      const value = n === null ? formatCell(rows[0][y.i]) : n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-      return { kind: "single_value", label: y.name, value };
+      const cell = rows[0][y.i];
+      const text = columnFormatter(y.name, rows, y.i)(cell);
+      const value = (cell ?? null) === null ? "No value" : isLabelColumn(y.name) ? text : groupDigits(text);
+      const context = columns.flatMap((label, i) =>
+        i === y.i ? [] : [{ label, value: columnFormatter(label, rows, i)(rows[0][i]) }],
+      );
+      return { kind: "single_value", label: y.name, value, context };
     }
     case "histogram": {
       if (xi < 0) return null;
       const values = rows.map((r) => toNumber(r[xi])).filter((v): v is number => v !== null);
-      return values.length ? { kind: "histogram", keys: ["count"], data: histogram(values) } : null;
+      return values.length ? { kind: "histogram", x: spec.x as string, data: histogram(values) } : null;
     }
     case "scatter": {
       if (xi < 0) return null;
       const [y] = ys;
-      const data = rows
-        .map((r) => ({ [spec.x as string]: toNumber(r[xi]), [y.name]: toNumber(r[y.i]) }))
-        .filter((d) => d[spec.x as string] !== null && d[y.name] !== null);
+      const data = rows.flatMap((r) => {
+        const point = { x: toNumber(r[xi]), y: toNumber(r[y.i]) };
+        return point.x === null || point.y === null ? [] : [{ x: point.x, y: point.y }];
+      });
       return data.length ? { kind: "scatter", x: spec.x as string, y: y.name, data } : null;
     }
     case "line":
@@ -115,53 +220,54 @@ export function buildChart(spec: ChartSpec | null | undefined, columns: readonly
       if (xi < 0) return null;
       const x = spec.x as string;
       const si = col(spec.series);
-      if (si >= 0) {
-        const model = pivot(spec.type, x, xi, si, ys[0].i, rows);
-        return model.keys.length <= MAX_SERIES ? model : null;
-      }
-      if (ys.length > MAX_SERIES) return null;
-      const data = rows.map((r) => {
-        const d: Datum = { [x]: formatCell(r[xi]) };
-        for (const y of ys) d[y.name] = toNumber(r[y.i]);
-        return d;
-      });
-      return { kind: spec.type, x, keys: ys.map((y) => y.name), data };
+      const { labels, dates } = axisLabels(rows.map((r) => r[xi]));
+      const { names, data } =
+        si >= 0
+          ? pivot(labels, rows.map((r) => formatCell(r[si])), rows.map((r) => toNumber(r[ys[0].i])))
+          : { names: ys.map((y) => y.name), data: rows.map((r, i) => ({ x: labels[i], v: ys.map((y) => toNumber(r[y.i])) })) };
+      if (names.length > MAX_SERIES || data.every((d) => d.v.every((v) => v === null))) return null;
+      const tooMany = spec.type === "bar" && data.length * names.length > MAX_BARS;
+      if (tooMany && !dates) return null;
+      const kind = tooMany ? "line" : spec.type;
+      const panels = si >= 0 ? [names.map((_, i) => i)] : scalePanels(names.length, data);
+      const title = si >= 0 ? `${ys[0].name} by ${spec.series}` : names.length === 1 ? names[0] : null;
+      const horizontal =
+        kind === "bar" && !dates && (names.length === 1 || data.length > 8 || data.some((d) => d.x.length > 10));
+      return { kind, x, title, names, panels, horizontal, data };
     }
   }
 }
 
-function pivot(
-  kind: "line" | "bar",
-  x: string,
-  xi: number,
-  si: number,
-  yi: number,
-  rows: readonly Cell[][],
-): Extract<ChartModel, { kind: "line" | "bar" }> {
+function pivot(xs: readonly string[], series: readonly string[], values: readonly (number | null)[]) {
+  const names = [...new Set(series)];
+  const slot = new Map(names.map((name, i) => [name, i]));
   const byX = new Map<string, Datum>();
-  const keys: string[] = [];
-  for (const r of rows) {
-    const xv = formatCell(r[xi]);
-    const key = formatCell(r[si]);
-    if (!keys.includes(key)) keys.push(key);
-    const d = byX.get(xv) ?? { [x]: xv };
-    d[key] = toNumber(r[yi]);
-    byX.set(xv, d);
-  }
-  return { kind, x, keys, data: [...byX.values()] };
+  xs.forEach((x, r) => {
+    const d = byX.get(x) ?? { x, v: names.map(() => null) };
+    d.v[slot.get(series[r]) as number] = values[r];
+    byX.set(x, d);
+  });
+  return { names, data: [...byX.values()] };
+}
+
+function scalePanels(count: number, data: readonly Datum[]): number[][] {
+  const indexes = Array.from({ length: count }, (_, i) => i);
+  const peaks = indexes.map((i) => data.reduce((max, d) => Math.max(max, Math.abs(d.v[i] ?? 0)), 0)).filter((p) => p > 0);
+  const together = Math.max(...peaks) <= MAX_SCALE_RATIO * Math.min(...peaks);
+  return together ? [indexes] : indexes.map((i) => [i]);
 }
 
 /** Equal-width bins (Sturges' rule, at most 30) labelled by their range. */
 export function histogram(values: readonly number[]): Datum[] {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  if (min === max) return [{ bin: String(min), count: values.length }];
+  const min = values.reduce((a, b) => Math.min(a, b));
+  const max = values.reduce((a, b) => Math.max(a, b));
+  const fmt = (n: number) => shortNumber(Number(n.toPrecision(4)), Math.max(Math.abs(min), Math.abs(max)) >= 10_000);
+  if (min === max) return [{ x: fmt(min), v: [values.length] }];
   const bins = Math.min(30, Math.ceil(Math.log2(values.length)) + 1);
   const width = (max - min) / bins;
   const counts = new Array<number>(bins).fill(0);
   for (const v of values) counts[Math.min(bins - 1, Math.floor((v - min) / width))] += 1;
-  const fmt = (n: number) => Number(n.toPrecision(4)).toString();
-  return counts.map((count, i) => ({ bin: `${fmt(min + i * width)}–${fmt(min + (i + 1) * width)}`, count }));
+  return counts.map((count, i) => ({ x: `${fmt(min + i * width)} to ${fmt(min + (i + 1) * width)}`, v: [count] }));
 }
 
 const RERUN_PREFIX = "Run exactly this SQL query and summarize the result:\n";
