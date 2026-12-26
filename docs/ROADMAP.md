@@ -155,7 +155,7 @@ Rules for every task below:
 - Check in a real browser at 375, 768 and 1280 px, in light and dark, with the keyboard and with reduced motion.
 - Done also means: lint, typecheck, tests and `npm run build` pass.
 
-- [ ] **T24 [core] Design system** — visual direction, colour tokens (light and dark), type scale and fonts, spacing,
+- [x] **T24 [core] Design system** — visual direction, colour tokens (light and dark), type scale and fonts, spacing,
   radii, focus/hover/active/disabled states; base styles for buttons, inputs, links, code and tables.
   - Skills: `ui-research`, `frontend-design`, `ui-ux-pro-max`.
   - Done when: `docs/DESIGN.md` (max 80 lines) records the decisions; existing pages use the tokens in both

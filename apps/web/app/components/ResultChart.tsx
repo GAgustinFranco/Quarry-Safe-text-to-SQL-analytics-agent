@@ -17,13 +17,23 @@ import {
 
 import type { ChartModel } from "@/lib/results";
 
-// Validated categorical palette (light surface), assigned in fixed order, never cycled.
-const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-const INK = "#666666";
-const GRID = "#e7e7e7";
-const AXIS = "#c2c2c2";
+// Colours come from the tokens in globals.css, so they follow the theme. Series keep a fixed order, never cycled.
+const SERIES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--series-${n})`);
+const INK = "var(--muted)";
+const GRID = "var(--border)";
+const AXIS = "var(--control)";
 
 const axisProps = { stroke: AXIS, tick: { fill: INK, fontSize: 12 }, tickLine: false } as const;
+const tooltipProps = {
+  contentStyle: { background: "var(--surface)", borderColor: "var(--control)", borderRadius: "var(--radius-md)" },
+  itemStyle: { color: "var(--fg)" },
+} as const;
+
+// Recharts colours legend text like its series, which is not readable enough; the swatch carries the colour.
+const legendProps = {
+  wrapperStyle: { fontSize: 12 },
+  formatter: (name: string) => <span style={{ color: INK }}>{name}</span>,
+};
 
 /** Draws the chart spec the agent recommended; the table below always holds the full data. */
 export function ResultChart({ model }: { model: ChartModel }) {
@@ -44,7 +54,7 @@ export function ResultChart({ model }: { model: ChartModel }) {
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis type="number" dataKey={model.x} name={model.x} {...axisProps} />
             <YAxis type="number" dataKey={model.y} name={model.y} {...axisProps} axisLine={false} />
-            <Tooltip cursor={{ strokeDasharray: "3 3" }} itemStyle={{ color: "#191919" }} />
+            <Tooltip cursor={{ stroke: AXIS, strokeDasharray: "3 3" }} {...tooltipProps} />
             <Scatter data={model.data} fill={SERIES[0]} />
           </ScatterChart>
         ) : model.kind === "line" ? (
@@ -52,8 +62,8 @@ export function ResultChart({ model }: { model: ChartModel }) {
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey={model.x} {...axisProps} />
             <YAxis {...axisProps} axisLine={false} />
-            <Tooltip itemStyle={{ color: "#191919" }} />
-            {model.keys.length > 1 && <Legend wrapperStyle={{ color: INK, fontSize: 12 }} />}
+            <Tooltip cursor={{ stroke: AXIS }} {...tooltipProps} />
+            {model.keys.length > 1 && <Legend {...legendProps} />}
             {model.keys.map((key, i) => (
               <Line key={key} dataKey={key} stroke={SERIES[i]} strokeWidth={2} dot={false} connectNulls />
             ))}
@@ -68,8 +78,8 @@ export function ResultChart({ model }: { model: ChartModel }) {
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey={model.kind === "histogram" ? "bin" : model.x} {...axisProps} />
             <YAxis {...axisProps} axisLine={false} allowDecimals={model.kind !== "histogram"} />
-            <Tooltip cursor={{ fill: "rgba(11,11,11,0.05)" }} itemStyle={{ color: "#191919" }} />
-            {model.keys.length > 1 && <Legend wrapperStyle={{ color: INK, fontSize: 12 }} />}
+            <Tooltip cursor={{ fill: "var(--sunken)" }} {...tooltipProps} />
+            {model.keys.length > 1 && <Legend {...legendProps} />}
             {model.keys.map((key, i) => (
               <Bar key={key} dataKey={key} fill={SERIES[i]} radius={[4, 4, 0, 0]} />
             ))}
