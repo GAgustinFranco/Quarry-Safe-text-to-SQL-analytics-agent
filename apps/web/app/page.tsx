@@ -344,11 +344,10 @@ export default function ChatPage() {
       )}
 
       <div className="ask">
-        {!latestInView && (
-          <button type="button" className="jump" onClick={() => (showLatest(), focusComposer())}>
-            Jump to latest
-          </button>
-        )}
+        {/* Always mounted, so it can fade both ways. While hidden it takes no focus and no clicks. */}
+        <button type="button" className={latestInView ? "jump" : "jump shown"} onClick={() => (showLatest(), focusComposer())}>
+          Jump to latest
+        </button>
         <Composer
           ref={composer}
           value={question}

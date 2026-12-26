@@ -204,3 +204,9 @@ and one likely interview question with a short answer.
 - Concepts: unit chart (one block per question) instead of percentage bars; charts as server-rendered HTML and CSS, so the page ships no chart library; scroll position mapped to `aria-current` in the section list; tests that reconcile what is drawn with the reported accuracy.
 - Trade-off: hand-made bars have no axis or tooltip like the Recharts ones, but every value is written next to its mark and works without JavaScript.
 - Q: Why not plain accuracy bars for the ablations? A: 71.9% against 68.8% looks like a finding; 23 blocks against 22 of 32 shows it is one question, which is noise.
+
+## T30 — Motion pass
+- Concepts: transitions retarget from the current value while keyframes restart; `@starting-style` gives an entrance without JavaScript; only `opacity`, `transform` and `scale` skip layout and paint; a delayed entrance hides a state that lasts less than the delay.
+- Bug found: steps used a keyframe tied to the `.live` class, so approving a query with the steps open played every old step again. A transition only runs for elements that are new.
+- Trade-off: "Jump to latest" shows 300 ms late, but it no longer flashes while the page scrolls to a new question.
+- Q: How do you know it does not drop frames? A: I sampled each frame of the production build with the CPU slowed 4x: about 17 ms per frame. A real mid-range phone is still the final check.
