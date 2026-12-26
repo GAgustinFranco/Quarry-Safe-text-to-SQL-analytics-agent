@@ -173,7 +173,7 @@ Rules for every task below:
   - Done when: a full run reads clearly from question to answer; auto-scroll never fights the user; retries,
     clarification, stop and error states still work.
 
-- [ ] **T27 [core] Results** — charts themed for light and dark, better table, SQL syntax highlighting, inline
+- [x] **T27 [core] Results** — charts themed for light and dark, better table, SQL syntax highlighting, inline
   feedback on copy and export, polished SQL editor.
   - Skills: `dataviz`, `break-ui`.
   - Done when: every chart kind works in both themes; long, null, huge, single-row and empty results hold up.

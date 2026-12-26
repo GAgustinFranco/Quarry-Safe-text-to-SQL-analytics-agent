@@ -26,6 +26,10 @@
   --slab: light-dark(#1b2a30, #10181c);
   --on-slab: #e2eaeb;
   --on-slab-accent: #6cc5d9;
+  --sql-keyword: #8fbcff;
+  --sql-string: #a9d18e;
+  --sql-number: #f0bd74;
+  --sql-comment: #9aabb0;
   --slab-border: light-dark(#1b2a30, #36474f);
   --scrim: light-dark(rgb(24 38 43 / 0.45), rgb(5 9 11 / 0.65));
 
@@ -272,7 +276,12 @@ button:disabled:disabled:disabled, input:disabled {
 .step-title { font-weight: 500; }
 .step-detail { color: var(--muted); font-size: var(--text-sm); white-space: pre-wrap; }
 .tables { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; padding: 0; margin: var(--space-1) 0 0; }
-.sql { margin: var(--space-2) 0 0; overflow-x: auto; }
+/* The API sends SQL on one line, so it wraps instead of scrolling sideways. */
+.sql { margin: var(--space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sql-keyword { color: var(--sql-keyword); }
+.sql-string { color: var(--sql-string); }
+.sql-number { color: var(--sql-number); }
+.sql-comment { color: var(--sql-comment); font-style: italic; }
 /* The answer is the one element that moves when a run ends; the steps fold at once below it. */
 .outcome {
   padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg);
@@ -290,15 +299,44 @@ button:disabled:disabled:disabled, input:disabled {
 /* Results */
 .results { margin-top: var(--space-3); }
 .toolbar { margin-top: 0; }
+/* On a phone the row count takes its own line, so the buttons stay together. */
+@media (max-width: 639px) { .toolbar .segmented ~ .count { order: 1; flex-basis: 100%; } }
 .segmented { display: inline-flex; }
 .segmented button { border-radius: 0; }
 .segmented button:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .segmented button:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; border-left: none; }
 .segmented button:focus-visible { z-index: 1; }
 .segmented button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.chart { margin-top: var(--space-3); font-size: var(--text-xs); }
-.hero { margin-top: var(--space-3); padding: var(--space-4) 0; }
-.hero-value { font-size: var(--text-2xl); font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.feedback { display: inline-grid; align-items: center; justify-items: center; }
+.feedback > span { grid-area: 1 / 1; }
+.feedback > [hidden] { display: block; visibility: hidden; }
+.feedback.done { color: var(--ok); }
+.feedback.failed { color: var(--error); }
+
+.chart { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.chart > * { min-width: 0; }
+.chart .chart-title { margin: 0; font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.chart .axis-title { text-align: center; }
+.chart svg { font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.key { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 2px; }
+.chart-tip {
+  max-width: 16rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--control);
+  border-radius: var(--radius-md); background: var(--surface); font-size: var(--text-xs);
+  white-space: normal; overflow-wrap: anywhere;
+}
+.tip-row { display: flex; align-items: center; gap: var(--space-2); }
+.tip-row .key { height: 3px; }
+.tip-row strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.hero { margin-top: var(--space-3); padding: var(--space-4) 0; overflow-wrap: anywhere; }
+.hero-value { font-size: var(--text-2xl); font-weight: 650; line-height: 1.2; }
+.hero-value.long { font-size: var(--text-xl); }
+.hero dl { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-3) 0 0; font-size: var(--text-sm); }
+.hero dl > div { min-width: 0; }
+.hero dt { color: var(--muted); }
+.hero dd { margin: 0; font-weight: 500; }
 .outcome .empty {
   margin: var(--space-3) 0 0; padding: var(--space-3); border: 1px dashed var(--control);
   border-radius: var(--radius-md); color: var(--muted);
@@ -312,12 +350,18 @@ table { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 th { background: var(--sunken); font-weight: 600; }
 table.data { border-collapse: collapse; width: 100%; }
 table.data th, table.data td {
-  padding: 0.375rem var(--space-3); border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap;
+  padding: 0.375rem var(--space-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; white-space: nowrap;
 }
 table.data tr:last-child td { border-bottom: none; }
 table.data th { position: sticky; top: 0; }
 table.data .num { text-align: right; }
 table.data .null { color: var(--muted); font-style: italic; }
+/* Long text wraps in a readable column; past three lines it folds, and opens on click. */
+.cell { width: max-content; max-width: 22rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cell summary { display: block; }
+.cell .more, .cell .less { color: var(--accent); font-size: var(--text-xs); }
+.cell[open] .more, .cell:not([open]) .less { display: none; }
+.cell:not([open]) .clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 @media (hover: hover) { tbody tr:hover { background: color-mix(in srgb, var(--sunken) 50%, transparent); } }
 
 .sql-details { margin-top: var(--space-3); }
@@ -326,6 +370,19 @@ table.data .null { color: var(--muted); font-style: italic; }
   display: block; width: 100%; margin-top: var(--space-2);
   font-family: var(--mono); font-size: var(--text-xs); resize: vertical;
 }
+
+/* Editor of an answer: a transparent textarea over the coloured SQL, with the same box and text. */
+.sql-live { display: grid; max-height: 24rem; margin-top: var(--space-2); overflow: auto; border-radius: var(--radius-sm); background: var(--slab); }
+.sql-live > * { grid-area: 1 / 1; min-height: 7rem; margin: 0; }
+.sql-live textarea {
+  display: block; width: 100%; overflow: hidden; background: none; color: transparent; caret-color: var(--on-slab);
+  font-family: var(--mono); font-size: var(--text-xs); resize: none;
+}
+.sql-live textarea::selection { background: color-mix(in srgb, var(--on-slab-accent) 40%, transparent); color: transparent; }
+.sql-live textarea:focus-visible { outline: none; }
+.sql-live:has(textarea:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* A forced palette ignores the token colours, so the real text takes over. */
+@media (forced-colors: active) { .sql-live pre { visibility: hidden; } .sql-live textarea { color: CanvasText; } }
 
 /* Approval and data source */
 .modal {

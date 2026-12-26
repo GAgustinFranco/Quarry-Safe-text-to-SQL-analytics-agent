@@ -2,6 +2,7 @@
 
 import { type MouseEvent, useState } from "react";
 
+import { SqlCode } from "@/app/components/Sql";
 import type { Step } from "@/lib/timeline";
 
 /**
@@ -52,7 +53,7 @@ export function Timeline({
             )}
             {step.sql && (
               <pre className="sql">
-                <code>{step.sql}</code>
+                <SqlCode sql={step.sql} />
               </pre>
             )}
           </li>

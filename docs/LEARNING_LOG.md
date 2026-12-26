@@ -187,3 +187,9 @@ and one likely interview question with a short answer.
 - Concepts: progress label derived from the last finished event (the stream only reports results); native `<details>` controlled by React with a user override; `IntersectionObserver` for "Jump to latest"; `field-sizing: content` for an auto-growing textarea; one `role="status"` line instead of a live region over the whole step list.
 - Trade-off: each question scrolls to the top once and nothing follows the stream. Long live steps can run below the fold, but the page never moves while someone reads and the answer lands in view.
 - Q: Why not stick to the bottom like most chats? A: Here the answer appears above the steps, so following the bottom would scroll away from it; anchoring the question needs no logic to detect that the user scrolled.
+
+## T27 — Results
+- Concepts: chart form follows the data's job (horizontal bars for categories, small multiples instead of a dual axis, gaps for nulls); palette validated by script per theme; a transparent textarea over highlighted SQL that shares its box and text metrics.
+- Untrusted data reaches chart libraries too: series names used as object keys let a series called like the x column overwrite it, so values now live in arrays.
+- Trade-off: a 40-line SQL tokenizer instead of a highlighting library. It knows only keywords, strings, numbers and comments, but adds no dependency and never builds HTML.
+- Q: Why not two y axes for revenue and orders? A: The two scales are arbitrary, so the crossing points suggest a relation that is not in the data; one panel per measure with the same dates is honest.
