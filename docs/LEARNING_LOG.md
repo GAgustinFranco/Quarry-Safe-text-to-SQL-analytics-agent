@@ -172,3 +172,8 @@ and one likely interview question with a short answer.
 - `X-Forwarded-For` is client-controlled except the right-hand entries our proxies append: trust exactly N hops from the right (`RATE_LIMIT_TRUSTED_PROXY_HOPS`, Render = 1), else use the socket peer.
 - Trade-off: in-process memory instead of Redis: zero infra and fine for one free instance, but limits reset on restart and would not be shared across instances.
 - Q: Why not take the first IP in X-Forwarded-For? A: Anyone can send a forged header; a proxy appends to it, so the leftmost value is attacker-chosen and would let one client rotate fake IPs to bypass the login limit.
+
+## T24 — Design system
+- Concepts: semantic design tokens (name the role, not the colour); `light-dark()` + `color-scheme` keep both themes in one declaration; variable fonts with a width axis, self-hosted by `next/font`; WCAG AA contrast measured, not eyeballed.
+- Trade-off: `next/font` avoids third-party requests and layout shift, but the build now needs network access to download the fonts.
+- Q: Why not invert the light palette for dark mode? A: Contrast and colour-blind separation change with the background, so each dark step is chosen and checked against the dark surface.
