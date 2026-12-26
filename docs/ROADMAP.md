@@ -184,7 +184,7 @@ Rules for every task below:
   - Done when: approve, edit, reject and decide-later work by keyboard; focus is trapped and restored; the modal
     can be closed while it is still opening.
 
-- [ ] **T29 [core] Case study page** — charts for accuracy by difficulty, failures and ablations; readable layout
+- [x] **T29 [core] Case study page** — charts for accuracy by difficulty, failures and ablations; readable layout
   with section navigation and tables that fit or scroll clearly.
   - Skills: `dataviz`, `frontend-design`.
   - Done when: all numbers still come from `lib/caseStudyData.json`; caveats stay visible; no page-level

@@ -199,3 +199,8 @@ and one likely interview question with a short answer.
 - Bug found: a run that broke after its approval still said "Awaiting approval"; only the last event of a turn may decide its outcome.
 - Trade-off: the dialog says that edited SQL is not cost-checked again instead of changing the API; honest, but a human can still approve something slower (the time limit is the backstop).
 - Q: Why not focus "Approve" when the dialog opens? A: It opens by itself while the user may be typing, so a stray Enter would approve a costly query; the focus goes to the title and every choice is a deliberate Tab away.
+
+## T29 — Case study page
+- Concepts: unit chart (one block per question) instead of percentage bars; charts as server-rendered HTML and CSS, so the page ships no chart library; scroll position mapped to `aria-current` in the section list; tests that reconcile what is drawn with the reported accuracy.
+- Trade-off: hand-made bars have no axis or tooltip like the Recharts ones, but every value is written next to its mark and works without JavaScript.
+- Q: Why not plain accuracy bars for the ablations? A: 71.9% against 68.8% looks like a finding; 23 blocks against 22 of 32 shows it is one question, which is noise.

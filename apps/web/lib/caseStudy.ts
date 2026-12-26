@@ -61,6 +61,22 @@ export function deltaRel(value: number, base: number): string {
   return `${rel >= 0 ? "+" : ""}${rel.toFixed(1)}%`;
 }
 
+/** How many questions an accuracy stands for. */
+export function rightCount(accuracy: number, items: number): number {
+  return Math.round(accuracy * items);
+}
+
+export type Outcomes = { right: number; order: number; missed: number };
+
+/** Splits the questions of one difficulty: right, right rows in an order nobody asked for, and the other misses. */
+export function outcomes(run: Run, difficulty: string): Outcomes {
+  const metrics = run.by_difficulty[difficulty];
+  if (!metrics) return { right: 0, order: 0, missed: 0 };
+  const right = rightCount(metrics.execution_accuracy, metrics.items);
+  const order = run.misses.filter((m) => m.difficulty === difficulty && m.category === "unrequested_order").length;
+  return { right, order, missed: metrics.items - right - order };
+}
+
 export type FailureRow = { category: string; label: string; counts: number[]; total: number };
 
 /** One row per failure category with its miss count in each run, most frequent first. */
