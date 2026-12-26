@@ -65,6 +65,10 @@
   --control-height: 2.25rem;
   --transition: 120ms ease-out;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --time-press: 160ms;
+  --time-step: 200ms;
+  --time-in: 240ms;
+  --time-out: 150ms;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -98,9 +102,11 @@ button {
   min-height: var(--control-height); padding: 0 0.875rem; border: 1px solid var(--control);
   border-radius: var(--radius-md); background: var(--surface); color: var(--fg);
   font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer;
-  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition),
+    scale var(--time-press) var(--ease-out);
 }
 button:active { background: var(--accent-soft); }
+button:active:not(:disabled) { scale: 0.97; }
 button[type="submit"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 button[type="submit"]:active { background: var(--accent-active); border-color: var(--accent-active); }
 button.danger { color: var(--error); border-color: var(--error); }
@@ -215,6 +221,8 @@ button:disabled:disabled:disabled, input:disabled {
   width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3); border: none; border-radius: var(--radius-sm);
   background: none; font-size: var(--text-base); font-weight: 400; text-align: left; white-space: normal;
 }
+/* A full-width row or half of a joined pair would pull away from its edges. */
+.empty-chat li button:active, .segmented button:active { scale: none; }
 .empty-chat svg {
   flex: none; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
 }
@@ -229,7 +237,19 @@ button:disabled:disabled:disabled, input:disabled {
 .question + .sql { margin: 0 0 var(--space-3); }
 
 .ask { position: sticky; bottom: 0; padding: var(--space-4) 0 var(--space-2); background: var(--bg); }
-.jump { position: absolute; bottom: 100%; left: 50%; translate: -50%; }
+/* It waits before it shows, so it does not flash while the page scrolls to a new question. */
+.jump {
+  --time: var(--time-out); --wait: 0s;
+  position: absolute; bottom: 100%; left: 50%; translate: -50%;
+  opacity: 0; transform: translateY(8px); visibility: hidden; pointer-events: none;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition),
+    scale var(--time-press) var(--ease-out), opacity var(--time) var(--ease-out) var(--wait),
+    transform var(--time) var(--ease-out) var(--wait), visibility var(--time) var(--wait);
+}
+.jump.shown {
+  --time: var(--time-in); --wait: 300ms;
+  opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+}
 .composer {
   display: flex; align-items: flex-end; gap: var(--space-2); padding: var(--space-2);
   border: 1px solid var(--control); border-radius: var(--radius-lg); background: var(--surface);
@@ -259,7 +279,9 @@ button:disabled:disabled:disabled, input:disabled {
   content: ""; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: var(--space-3);
   border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite alternate;
 }
-.steps.live .step { animation: fade 200ms var(--ease-out); }
+/* Only a step that has just arrived fades in: a transition does not replay when the run goes on after an approval. */
+.step { transition: opacity var(--time-step) var(--ease-out); }
+@starting-style { .steps.live .step { opacity: 0; } }
 .steps .timeline { margin: var(--space-3) 0 0 0.25rem; }
 .timeline { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); border-left: 2px solid var(--border); }
 .step { position: relative; padding: var(--space-1) 0 var(--space-3) var(--space-2); }
@@ -282,10 +304,12 @@ button:disabled:disabled:disabled, input:disabled {
 .sql-string { color: var(--sql-string); }
 .sql-number { color: var(--sql-number); }
 .sql-comment { color: var(--sql-comment); font-style: italic; }
-/* The answer is the one element that moves when a run ends; the steps fold at once below it. */
+/* The answer or its notice is the one element that moves when a run ends; the steps fold at once below it. */
+.outcome, .turn > .notice { transition: opacity var(--time-in) var(--ease-out), transform var(--time-in) var(--ease-out); }
+@starting-style { .outcome, .turn > .notice { opacity: 0; transform: translateY(8px); } }
 .outcome {
   padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--surface); animation: rise 240ms var(--ease-out);
+  background: var(--surface);
 }
 .outcome p { margin: var(--space-2) 0 0; }
 .outcome > .answer { max-width: 65ch; overflow-wrap: anywhere; white-space: pre-line; }
@@ -296,7 +320,7 @@ button:disabled:disabled:disabled, input:disabled {
   --tone: var(--control);
   display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: var(--space-3);
   padding: var(--space-3) var(--space-4); border: 1px solid var(--tone); border-radius: var(--radius-lg);
-  background: var(--surface); overflow-wrap: anywhere; animation: rise 240ms var(--ease-out);
+  background: var(--surface); overflow-wrap: anywhere;
 }
 .notice.neutral svg { stroke: var(--muted); }
 .notice.warn { --tone: var(--warn); }
@@ -309,8 +333,6 @@ button:disabled:disabled:disabled, input:disabled {
 .notice details { margin-top: var(--space-1); }
 .notice summary { color: var(--muted); font-size: var(--text-sm); }
 .chat > .notice { margin-bottom: var(--space-4); }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-@keyframes fade { from { opacity: 0; } }
 @keyframes pulse { to { opacity: 0.35; } }
 
 /* Results */
@@ -402,14 +424,15 @@ table.data .null { color: var(--muted); font-style: italic; }
   width: min(640px, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; overflow: hidden;
   border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--fg);
   opacity: 0; transform: translateY(12px); pointer-events: none;
-  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), display 150ms allow-discrete, overlay 150ms allow-discrete;
+  transition: opacity var(--time-out) var(--ease-out), transform var(--time-out) var(--ease-out),
+    display var(--time-out) allow-discrete, overlay var(--time-out) allow-discrete;
 }
-.modal[open] { display: flex; flex-direction: column; opacity: 1; transform: none; pointer-events: auto; transition-duration: 240ms; }
+.modal[open] { display: flex; flex-direction: column; opacity: 1; transform: none; pointer-events: auto; transition-duration: var(--time-in); }
 .modal::backdrop {
   background: var(--scrim); opacity: 0; pointer-events: none;
-  transition: opacity 150ms var(--ease-out), display 150ms allow-discrete, overlay 150ms allow-discrete;
+  transition: opacity var(--time-out) var(--ease-out), display var(--time-out) allow-discrete, overlay var(--time-out) allow-discrete;
 }
-.modal[open]::backdrop { opacity: 1; pointer-events: auto; transition-duration: 240ms; }
+.modal[open]::backdrop { opacity: 1; pointer-events: auto; transition-duration: var(--time-in); }
 @starting-style {
   .modal[open] { opacity: 0; transform: translateY(12px); }
   .modal[open]::backdrop { opacity: 0; }
@@ -452,7 +475,7 @@ table.data .null { color: var(--muted); font-style: italic; }
 .case-study section > ul:not([class]) { max-width: 68ch; margin: var(--space-3) 0 0; padding-left: 1.2rem; }
 .case-study section > ul:not([class]) > li + li { margin-top: var(--space-2); }
 .case-study .figure-title { margin: var(--space-8) 0 var(--space-3); font-weight: 600; }
-.case-study .notice { margin-top: var(--space-4); animation: none; }
+.case-study .notice { margin-top: var(--space-4); }
 .case-study .notice p { margin: 0; }
 .case-study .legend .key { height: 0.875rem; }
 .case-study pre { overflow-x: auto; }
@@ -522,10 +545,11 @@ table.data .null { color: var(--muted); font-style: italic; }
   .variant-row { grid-template-columns: minmax(0, 1fr) 10rem; }
 }
 
+/* Fades stay, because they still show what changed. Nothing travels, scales or loops. */
 @media (prefers-reduced-motion: reduce) {
   :root { --transition: 0s; }
-  .outcome, .notice { animation-name: fade; }
-  .modal { transform: none; }
-  @starting-style { .modal[open] { transform: none; } }
+  button:active:not(:disabled) { scale: none; }
+  .modal, .jump { transform: none; }
+  @starting-style { .modal[open], .outcome, .turn > .notice { transform: none; } }
   .steps.live summary::before { animation: none; }
 }

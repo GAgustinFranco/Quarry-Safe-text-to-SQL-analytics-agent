@@ -71,13 +71,30 @@ Also: `--accent-hover`, `--accent-active`, `--on-accent`, `--slab-border`, `--sc
 | Disabled | `--sunken` with `--muted` text, still readable; no hover |
 
 One primary button (`type="submit"`) per group; `.danger` is outlined. Colour changes take 120 ms
-(`--transition`), or none with reduced motion. T30 owns any further motion.
+(`--transition`), or none with reduced motion.
+
+## Motion
+
+Each animation has a purpose; without one, there is no animation. All of it is in `globals.css`, on `--ease-out`.
+
+| What moves | Purpose | Time |
+|---|---|---|
+| A pressed button shrinks to 97% (not full-width rows or joined pairs) | the press was heard | `--time-press` 160 ms |
+| A new agent step fades in | shows what has just arrived | `--time-step` 200 ms |
+| The answer, or its notice, rises 8 px | takes the eye to the result | `--time-in` 240 ms |
+| Dialog and "Jump to latest" rise 12 and 8 px, and leave faster | a layer comes and goes | `--time-in`, `--time-out` 150 ms |
+| The dot of a live run pulses | it is still working | 1.2 s loop |
+| The page scrolls to a new question | shows where the last answer went | browser |
+
+- Only `opacity`, `transform` and `scale`. Transitions with `@starting-style`, not keyframes, so they reverse from where
+  they are and do not replay when a class changes. The pulse is the only keyframe.
+- Reduced motion keeps the fades; nothing travels, scales or loops.
+- Never animated: charts, tables, cost bars, page changes, folding sections, anything on page load.
 
 ## Chat
 
 - Order is question (heading), answer (card), agent steps (one folded line). Steps open only while live or after a failure.
 - One automatic scroll per question, to bring it to the top; nothing follows the stream.
-- Motion on `--ease-out`: the answer rises 8 px in 240 ms, new steps fade in 200 ms. Reduced motion only fades.
 
 ## Results
 
@@ -93,7 +110,6 @@ One primary button (`type="submit"`) per group; `.danger` is outlined. Colour ch
   user, grey = information or the user's own choice (a rejection is not an error). Texts live in `lib/notices.ts`.
 - Approval: cost and threshold as two bars on one scale, and one line per choice saying what it causes. It opens with
   the focus on the title, never on a button. Closing without deciding keeps the edited SQL.
-- The dialog uses CSS transitions (240 ms in, 150 ms out), never keyframes, so it can turn around half way.
 
 ## Case study
 

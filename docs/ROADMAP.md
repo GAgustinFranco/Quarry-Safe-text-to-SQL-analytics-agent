@@ -190,7 +190,7 @@ Rules for every task below:
   - Done when: all numbers still come from `lib/caseStudyData.json`; caveats stay visible; no page-level
     horizontal scroll at 375 px.
 
-- [ ] **T30 [core] Motion pass** — audit all motion, add what is missing, remove what has no purpose.
+- [x] **T30 [core] Motion pass** — audit all motion, add what is missing, remove what has no purpose.
   - Skills: `find-animation-opportunities`, `improve-animations`, `remove-animations`, `animation-performance`.
   - Done when: each remaining animation has a stated purpose, is interruptible, runs without dropped frames and
     respects reduced motion.
