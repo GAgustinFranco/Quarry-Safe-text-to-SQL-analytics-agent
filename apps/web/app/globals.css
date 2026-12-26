@@ -443,16 +443,84 @@ table.data .null { color: var(--muted); font-style: italic; }
 }
 
 /* Case study */
-.case-study { width: 100%; max-width: 1040px; margin: 0 auto; padding: var(--space-4) var(--space-4) 3rem; }
-.case-study section { margin-top: var(--space-8); }
-.case-study table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
-.case-study th, .case-study td {
-  border: 1px solid var(--border); padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top;
-}
-.case-study td { background: var(--surface); }
-.case-study td:not(:first-child), .case-study th:not(:first-child) { text-align: right; white-space: nowrap; }
-.case-study details { margin-top: var(--space-2); }
+.case-study { display: grid; gap: var(--space-6); width: 100%; max-width: 1080px; margin: 0 auto; padding: var(--space-6) var(--space-4) 4rem; }
+.case-study > * { min-width: 0; }
+.case-study p { max-width: 68ch; margin: var(--space-3) 0 0; text-wrap: pretty; }
+.case-study h3 { margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.case-study .capital { display: inline-block; }
+.case-study .capital::first-letter { text-transform: uppercase; }
+.case-study section > ul:not([class]) { max-width: 68ch; margin: var(--space-3) 0 0; padding-left: 1.2rem; }
+.case-study section > ul:not([class]) > li + li { margin-top: var(--space-2); }
+.case-study .figure-title { margin: var(--space-8) 0 var(--space-3); font-weight: 600; }
+.case-study .notice { margin-top: var(--space-4); animation: none; }
+.case-study .notice p { margin: 0; }
+.case-study .legend .key { height: 0.875rem; }
 .case-study pre { overflow-x: auto; }
+.case-study code { overflow-wrap: anywhere; }
+.sections { display: grid; gap: 4rem; }
+.sections > section { min-width: 0; scroll-margin-top: var(--space-6); }
+
+.section-nav ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-1); margin: 0; padding: 0; list-style: none; }
+.section-nav a {
+  display: flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-3);
+  border-radius: var(--radius-md); color: var(--fg); font-size: var(--text-sm); font-weight: 500; text-decoration: none;
+}
+@media (max-width: 1023px) { .section-nav ul { margin-inline: calc(-1 * var(--space-3)); } }
+@media (hover: hover) { .section-nav a:hover { background: var(--sunken); } }
+@media (min-width: 1024px) {
+  .case-study { grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-8) 3rem; padding: var(--space-8) var(--space-6) 6rem; }
+  .case-study > header { grid-column: 2; }
+  .section-nav { align-self: start; position: sticky; top: var(--space-6); }
+  .section-nav ul { display: grid; }
+  /* Only here: above the text, the list scrolls away, so a mark would never be seen. */
+  .section-nav a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+}
+
+/* One block per question: full = right, half = right but for the order, hollow = missed. */
+.blocks { display: grid; gap: 2px; }
+.blocks .block { height: 1.25rem; }
+.block { border: 1px solid var(--ok); border-radius: 2px; forced-color-adjust: none; }
+.block.right { background: var(--ok); }
+.block.order { background: linear-gradient(to top, var(--ok) 50%, transparent 50%); }
+.block.missed { border-color: var(--control); }
+.block-group { margin-top: var(--space-6); }
+.block-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); font-size: var(--text-sm); }
+.block-row code { justify-self: start; }
+.block-row .blocks { grid-row: 2; grid-column: 1 / -1; }
+.block-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+
+.failures, .variants { margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.failures > li, .variants > li { padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.failures > li { display: grid; gap: var(--space-2) var(--space-6); }
+.failures summary { color: var(--muted); font-size: var(--text-sm); }
+.failures details ul { display: grid; gap: var(--space-2); max-width: 68ch; margin: var(--space-2) 0; padding-left: 1.2rem; font-size: var(--text-sm); }
+.hbars { display: grid; align-content: start; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.hbars li { display: flex; align-items: center; line-height: 1.25; }
+.hbars .hbar { margin-right: var(--space-2); }
+/* One width for every number, so all bars share one scale. */
+.hbars .count { min-width: 1.25rem; }
+.hbar { display: block; flex-basis: 0; height: 0.875rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; forced-color-adjust: none; }
+.hbar.neutral { background: var(--muted); }
+.variants h3, .variants p { display: inline; margin-right: var(--space-2); }
+.variant-row { display: grid; gap: var(--space-1) var(--space-4); align-items: center; margin-top: var(--space-3); font-size: var(--text-sm); }
+
+.case-study .table-wrap { max-height: none; background: var(--surface); }
+.case-study tbody tr:last-child th { border-bottom: none; }
+.case-study tbody th { position: static; background: var(--surface); font-weight: 500; }
+.case-study .by-model th { white-space: normal; }
+.case-study .by-model thead th { vertical-align: bottom; }
+.case-study .by-model .num { width: 27%; }
+/* The first column stays, so a value never loses its variant. Collapsed borders do not stick, a shadow does. */
+.case-study .by-variant th:first-child { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 var(--border); }
+.case-study .scroll-hint { margin: 0; }
+@media (min-width: 640px) { .scroll-hint { display: none; } }
+@media (min-width: 768px) {
+  .block-row { grid-template-columns: 11rem minmax(0, 1fr) 3.5rem; }
+  .block-row .blocks { grid-row: auto; grid-column: auto; }
+  .failures > li { grid-template-columns: 18rem minmax(0, 1fr); }
+  .failures details { grid-column: 1 / -1; }
+  .variant-row { grid-template-columns: minmax(0, 1fr) 10rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   :root { --transition: 0s; }

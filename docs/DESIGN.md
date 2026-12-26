@@ -94,3 +94,11 @@ One primary button (`type="submit"`) per group; `.danger` is outlined. Colour ch
 - Approval: cost and threshold as two bars on one scale, and one line per choice saying what it causes. It opens with
   the focus on the title, never on a button. Closing without deciding keeps the edited SQL.
 - The dialog uses CSS transitions (240 ms in, 150 ms out), never keyframes, so it can turn around half way.
+
+## Case study
+
+- Accuracy is drawn as one block per question: full = right, half = right rows in an order nobody asked for, hollow =
+  missed. It shows the rate and the sample size at once, and the shape works without colour. All blocks share one scale.
+- Results come first and the method last; a caveat is a grey `Notice` next to the numbers it limits, never a footnote.
+- Few things with many measures: the things are the columns, so the table fits a phone. A table that must scroll does it
+  in its own focusable box, with the first column fixed.
