@@ -177,3 +177,8 @@ and one likely interview question with a short answer.
 - Concepts: semantic design tokens (name the role, not the colour); `light-dark()` + `color-scheme` keep both themes in one declaration; variable fonts with a width axis, self-hosted by `next/font`; WCAG AA contrast measured, not eyeballed.
 - Trade-off: `next/font` avoids third-party requests and layout shift, but the build now needs network access to download the fonts.
 - Q: Why not invert the light palette for dark mode? A: Contrast and colour-blind separation change with the background, so each dark step is chosen and checked against the dark surface.
+
+## T25 — Login and app shell
+- Concepts: a tiny blocking inline script in `<head>` restores the saved theme before the first paint; `useSyncExternalStore` with a server snapshot for client-only state; errors mapped to what the visitor can do next; warming a sleeping API with `/health` while the page is read.
+- Trade-off: the demo password ships in the bundle. It is already public in the README and the account is read-only, and in exchange entering takes one click.
+- Q: Why not read the saved theme in `useEffect`? A: Effects run after the browser has painted the server HTML, so a dark-theme user would see a light flash; rendering it on the server instead would need a cookie and make every page dynamic.

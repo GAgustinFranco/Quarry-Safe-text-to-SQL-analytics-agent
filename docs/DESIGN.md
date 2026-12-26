@@ -20,7 +20,8 @@ both themes, because it is what the user must inspect before trusting an answer.
 ## Colour
 
 Each token holds both themes through `light-dark()`. The system decides; `data-theme="light|dark"` on `<html>`
-forces one. Never write a separate dark rule: fix the token.
+forces one: the header button sets it and an inline script in `layout.tsx` restores it before the first paint.
+Never write a separate dark rule: fix the token.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -34,6 +35,7 @@ forces one. Never write a separate dark rule: fix the token.
 | `--ok` / `--warn` | `#3b6b1e` / `#8a5200` | `#9ccb75` / `#efb356` | success / caution |
 | `--error` / `--info` | `#b3261e` / `#4a55b5` | `#ff9a8d` / `#aab4ff` | failure / neutral step |
 | `--slab` / `--on-slab` | `#1b2a30` / `#e2eaeb` | `#10181c` / `#e2eaeb` | SQL and code blocks |
+| `--on-slab-accent` | `#6cc5d9` | `#6cc5d9` | the parts of the SQL a check refers to |
 
 Also: `--accent-hover`, `--accent-active`, `--on-accent`, `--slab-border`, `--scrim`.
 

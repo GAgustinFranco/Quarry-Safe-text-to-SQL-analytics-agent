@@ -53,6 +53,11 @@ export function createApi({ getToken, baseUrl = API_PREFIX, fetch }: ApiOptions)
   });
 
   return {
+    /** Start a sleeping free-tier API early. Best effort: a failure here shows up when signing in. */
+    async wake(): Promise<void> {
+      await client.GET("/health").catch(() => undefined);
+    },
+
     async login(email: string, password: string): Promise<TokenResponse> {
       const { data, error, response } = await client.POST("/auth/token", { body: { email, password } });
       if (!data) throw new ApiError(response.status, errorMessage(response.status, error));
