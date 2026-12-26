@@ -22,6 +22,47 @@ async function copy(text: string) {
   await navigator.clipboard.writeText(text);
 }
 
+/** Editor with coloured SQL: a transparent textarea over a coloured copy, which gives it its height. */
+export function SqlEditor({
+  value,
+  onChange,
+  label,
+  describedBy,
+  invalid,
+  autoFocus,
+  onKeyDown,
+}: {
+  value: string;
+  onChange: (sql: string) => void;
+  label: string;
+  describedBy: string;
+  invalid?: boolean;
+  autoFocus?: boolean;
+  onKeyDown?: (e: KeyboardEvent) => void;
+}) {
+  return (
+    <div className="sql-live">
+      <pre className="sql" aria-hidden="true">
+        <SqlCode sql={value} />
+        {"\n"}
+      </pre>
+      <textarea
+        autoFocus={autoFocus}
+        className="sql"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        aria-label={label}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
+      />
+    </div>
+  );
+}
+
 /**
  * SQL viewer with an editor. Re-running sends the edited SQL as a follow-up question, so it goes
  * through the whole agent path again (validator, cost gate, read-only executor), never around it.
@@ -93,26 +134,7 @@ export function SqlPanel({
 
   return (
     <div className="sql-panel">
-      {/* The coloured copy sits under a transparent textarea and gives it its height. */}
-      <div className="sql-live">
-        <pre className="sql" aria-hidden="true">
-          <SqlCode sql={draft} />
-          {"\n"}
-        </pre>
-        <textarea
-          autoFocus
-          className="sql"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKeyDown}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          aria-label="SQL editor"
-          aria-describedby={hint}
-          aria-invalid={tooLong}
-        />
-      </div>
+      <SqlEditor autoFocus value={draft} onChange={setDraft} onKeyDown={onKeyDown} label="SQL editor" describedBy={hint} invalid={tooLong} />
       {tooLong && (
         <p className="error small" role="alert">
           The query is {(length - MAX_QUESTION).toLocaleString("en-US")} characters too long to re-run.

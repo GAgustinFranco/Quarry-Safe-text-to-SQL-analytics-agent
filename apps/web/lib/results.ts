@@ -6,15 +6,24 @@ export type DoneEvent = Extract<AgentEvent, { type: "done" }>;
 export type ApprovalRequiredEvent = Extract<AgentEvent, { type: "approval_required" }>;
 export type Cell = unknown;
 
-/** The latest `done` of a turn: an approval stream adds a second one after `awaiting_approval`. */
+/**
+ * The `done` that ended a turn. Only the last event counts: a paused run has a `done` in the middle, and
+ * the stream of the decision can break after it.
+ */
 export function lastDone(events: readonly AgentEvent[]): DoneEvent | undefined {
-  return events.findLast((e): e is DoneEvent => e.type === "done");
+  const last = events.at(-1);
+  return last?.type === "done" ? last : undefined;
 }
 
-/** The approval request a turn is waiting on, if its latest `done` is `awaiting_approval`. */
+/** The latest approval request of a turn, decided or not. */
+export function approvalRequest(events: readonly AgentEvent[]): ApprovalRequiredEvent | undefined {
+  return events.findLast((e): e is ApprovalRequiredEvent => e.type === "approval_required");
+}
+
+/** The approval request a turn is waiting on, if it ended with `awaiting_approval`. */
 export function pendingApproval(events: readonly AgentEvent[]): ApprovalRequiredEvent | undefined {
   if (lastDone(events)?.status !== "awaiting_approval") return undefined;
-  return events.findLast((e): e is ApprovalRequiredEvent => e.type === "approval_required");
+  return approvalRequest(events);
 }
 
 /**

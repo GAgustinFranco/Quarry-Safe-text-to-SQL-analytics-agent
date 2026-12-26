@@ -193,3 +193,9 @@ and one likely interview question with a short answer.
 - Untrusted data reaches chart libraries too: series names used as object keys let a series called like the x column overwrite it, so values now live in arrays.
 - Trade-off: a 40-line SQL tokenizer instead of a highlighting library. It knows only keywords, strings, numbers and comments, but adds no dependency and never builds HTML.
 - Q: Why not two y axes for revenue and orders? A: The two scales are arbitrary, so the crossing points suggest a relation that is not in the data; one panel per measure with the same dates is honest.
+
+## T28 — Approval and notices
+- Concepts: native `<dialog>` (inert page, focus trap, Escape) kept mounted, with `@starting-style` and `allow-discrete` transitions that reverse from the current value; one `Notice` shape fed by a pure, tested `turnNotice`.
+- Bug found: a run that broke after its approval still said "Awaiting approval"; only the last event of a turn may decide its outcome.
+- Trade-off: the dialog says that edited SQL is not cost-checked again instead of changing the API; honest, but a human can still approve something slower (the time limit is the backstop).
+- Q: Why not focus "Approve" when the dialog opens? A: It opens by itself while the user may be typing, so a stray Enter would approve a costly query; the focus goes to the title and every choice is a deliberate Tab away.

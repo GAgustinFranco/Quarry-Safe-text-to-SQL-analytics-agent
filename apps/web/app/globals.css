@@ -87,7 +87,7 @@ a:active { color: var(--accent-active); }
 
 code, pre { font-family: var(--mono); font-size: var(--text-xs); }
 :not(pre) > code { padding: 0.1em 0.35em; border-radius: var(--radius-sm); background: var(--sunken); box-decoration-break: clone; }
-.sql, .sql-editor, .case-study pre {
+.sql, .case-study pre {
   padding: var(--space-3); border: 1px solid var(--slab-border); border-radius: var(--radius-sm);
   background: var(--slab); color: var(--on-slab); line-height: 1.6;
   scrollbar-color: color-mix(in srgb, var(--on-slab) 45%, transparent) transparent;
@@ -124,7 +124,6 @@ summary { width: fit-content; border-radius: var(--radius-sm); cursor: pointer; 
 button:disabled:disabled:disabled, input:disabled {
   background: var(--sunken); border-color: var(--border); color: var(--muted); cursor: not-allowed;
 }
-.sql-editor:disabled { opacity: 0.7; cursor: not-allowed; }
 
 .muted { color: var(--muted); }
 .error { color: var(--error); }
@@ -224,6 +223,7 @@ button:disabled:disabled:disabled, input:disabled {
 .turn { min-width: 0; scroll-margin-top: var(--space-4); }
 /* Room below a short turn, so its question can always reach the top. 8rem: the composer. */
 .turn:last-child { min-height: calc(100dvh - 8rem); }
+.turn:focus { outline: none; }
 .turn > p { margin: 0; }
 .question { margin: 0 0 var(--space-3); overflow-wrap: anywhere; white-space: pre-wrap; text-wrap: pretty; }
 .question + .sql { margin: 0 0 var(--space-3); }
@@ -290,8 +290,25 @@ button:disabled:disabled:disabled, input:disabled {
 .outcome p { margin: var(--space-2) 0 0; }
 .outcome > .answer { max-width: 65ch; overflow-wrap: anywhere; white-space: pre-line; }
 .outcome > .answer:first-child { margin-top: 0; font-size: var(--text-lg); line-height: 1.4; }
-.outcome.blocked, .outcome.failed, .outcome.error, .outcome.rejected { border-color: var(--error); }
-.outcome.needs_clarification, .outcome.awaiting_approval { border-color: var(--warn); }
+
+/* Everything that is not an answer. The tone colours the edge and the icon; the title says it in words. */
+.notice {
+  --tone: var(--control);
+  display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--tone); border-radius: var(--radius-lg);
+  background: var(--surface); overflow-wrap: anywhere; animation: rise 240ms var(--ease-out);
+}
+.notice.neutral svg { stroke: var(--muted); }
+.notice.warn { --tone: var(--warn); }
+.notice.error { --tone: var(--error); color: inherit; }
+.notice > svg { margin-top: 0.125rem; fill: none; stroke: var(--tone); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.notice p { max-width: 65ch; margin: 0; }
+.notice .notice-title { font-weight: 600; text-wrap: balance; }
+.notice .notice-reason { white-space: pre-line; }
+.notice ul { margin: var(--space-1) 0 0; padding-left: 1.2rem; }
+.notice details { margin-top: var(--space-1); }
+.notice summary { color: var(--muted); font-size: var(--text-sm); }
+.chat > .notice { margin-bottom: var(--space-4); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pulse { to { opacity: 0.35; } }
@@ -366,12 +383,8 @@ table.data .null { color: var(--muted); font-style: italic; }
 
 .sql-details { margin-top: var(--space-3); }
 .sql-details summary { color: var(--muted); font-size: var(--text-sm); }
-.sql-editor {
-  display: block; width: 100%; margin-top: var(--space-2);
-  font-family: var(--mono); font-size: var(--text-xs); resize: vertical;
-}
 
-/* Editor of an answer: a transparent textarea over the coloured SQL, with the same box and text. */
+/* Editor: a transparent textarea over the coloured SQL, with the same box and text. */
 .sql-live { display: grid; max-height: 24rem; margin-top: var(--space-2); overflow: auto; border-radius: var(--radius-sm); background: var(--slab); }
 .sql-live > * { grid-area: 1 / 1; min-height: 7rem; margin: 0; }
 .sql-live textarea {
@@ -384,19 +397,50 @@ table.data .null { color: var(--muted); font-style: italic; }
 /* A forced palette ignores the token colours, so the real text takes over. */
 @media (forced-colors: active) { .sql-live pre { visibility: hidden; } .sql-live textarea { color: CanvasText; } }
 
-/* Approval and data source */
+/* Approval. Transitions, not keyframes: closing turns around from wherever the opening is. */
 .modal {
-  width: min(720px, 92vw); padding: var(--space-6); border: 1px solid var(--border);
-  border-radius: var(--radius-lg); background: var(--surface); color: var(--fg);
+  width: min(640px, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--fg);
+  opacity: 0; transform: translateY(12px); pointer-events: none;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), display 150ms allow-discrete, overlay 150ms allow-discrete;
 }
-.modal::backdrop { background: var(--scrim); }
-.modal p { margin: 0 0 var(--space-2); }
-.datasource {
-  margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--warn);
-  border-left-width: 4px; border-radius: var(--radius-md); background: var(--surface);
+.modal[open] { display: flex; flex-direction: column; opacity: 1; transform: none; pointer-events: auto; transition-duration: 240ms; }
+.modal::backdrop {
+  background: var(--scrim); opacity: 0; pointer-events: none;
+  transition: opacity 150ms var(--ease-out), display 150ms allow-discrete, overlay 150ms allow-discrete;
 }
-.datasource.unsafe { border-color: var(--error); }
-.datasource ul { margin: var(--space-2) 0 0; padding-left: 1.2rem; }
+.modal[open]::backdrop { opacity: 1; pointer-events: auto; transition-duration: 240ms; }
+@starting-style {
+  .modal[open] { opacity: 0; transform: translateY(12px); }
+  .modal[open]::backdrop { opacity: 0; }
+}
+.modal-body { min-height: 0; padding: var(--space-6) var(--space-6) var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
+.modal h2 { margin-bottom: var(--space-1); }
+/* It takes the focus only so that no button has it. */
+.modal h2:focus { outline: none; }
+.modal p { margin: 0; }
+.cost { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-4); margin: var(--space-4) 0 var(--space-2); font-size: var(--text-sm); }
+.cost dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cost .bar { grid-column: 1 / -1; height: 0.625rem; }
+.cost .bar + dt, .cost .bar + dt + dd { margin-top: var(--space-1); }
+/* Both bars share one scale: grey up to the threshold, amber beyond it. */
+.cost .bar span { display: block; height: 100%; min-width: 2px; border-radius: var(--radius-sm); background: var(--muted); }
+.cost .over { border-radius: var(--radius-sm); overflow: hidden; background: var(--warn); }
+.cost .over span { border-right: 2px solid var(--surface); border-radius: 0; box-sizing: content-box; }
+.modal-sql { display: flex; align-items: center; justify-content: space-between; min-height: var(--control-height); margin-top: var(--space-3); }
+.modal .sql-live { max-height: 14rem; margin-top: var(--space-1); }
+.modal .sql-live > * { min-height: 5rem; }
+.choices { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: var(--space-4) 0 0; font-size: var(--text-sm); }
+.choices dt { font-weight: 600; }
+.choices dd { margin: 0; color: var(--muted); }
+.modal-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-6); border-top: 1px solid var(--border); }
+.modal-actions .push { margin-left: auto; }
+@media (max-width: 639px) {
+  .modal-body { padding: var(--space-4); }
+  .modal-actions { padding-inline: var(--space-4); }
+  .modal-actions button { flex: 1; }
+  .modal-actions [type="submit"] { flex-basis: 100%; }
+}
 
 /* Case study */
 .case-study { width: 100%; max-width: 1040px; margin: 0 auto; padding: var(--space-4) var(--space-4) 3rem; }
@@ -412,6 +456,8 @@ table.data .null { color: var(--muted); font-style: italic; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --transition: 0s; }
-  .outcome { animation-name: fade; }
+  .outcome, .notice { animation-name: fade; }
+  .modal { transform: none; }
+  @starting-style { .modal[open] { transform: none; } }
   .steps.live summary::before { animation: none; }
 }
