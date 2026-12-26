@@ -17,7 +17,7 @@ import { clearToken } from "@/lib/auth";
 import { EXAMPLE_QUESTIONS } from "@/lib/examples";
 import { canReview, type RequestFailure, turnNotice } from "@/lib/notices";
 import { approvalRequest, lastDone, maxSeq, pendingApproval, rerunQuestion, rerunSql, shiftSeq } from "@/lib/results";
-import { buildTimeline, currentActivity, retryCount, statusLabel } from "@/lib/timeline";
+import { buildTimeline, currentActivity, retryCount, readableSpaces, statusLabel } from "@/lib/timeline";
 import { useAuthed } from "@/lib/useAuthed";
 
 interface Turn {
@@ -29,6 +29,8 @@ interface Turn {
 }
 
 const STOPPED = "Stopped.";
+/** Characters; about four lines on a phone at heading size. */
+const LONG_QUESTION = 160;
 
 /** Whether a finished turn went wrong (a clarification, an approval request or a rejection did not). */
 function didFail(turn: Turn): boolean {
@@ -51,6 +53,19 @@ function announcement(turn: Turn | undefined): string {
   const done = lastDone(turn.events);
   if (didFail(turn) || !done) return "";
   return `${statusLabel(done.status)}. ${done.summary ?? done.clarification ?? ""}`;
+}
+
+function Question({ text }: { text: string }) {
+  if (text.length <= LONG_QUESTION && text.split("\n").length <= 4) return <h2 className="question">{text}</h2>;
+  return (
+    <details className="cell question-fold">
+      <summary>
+        <h2 className="question long clamp">{text}</h2>
+        <span className="more">Show more</span>
+        <span className="less">Show less</span>
+      </summary>
+    </details>
+  );
 }
 
 function Outcome({
@@ -107,7 +122,7 @@ function Outcome({
   return (
     done && (
       <div className="outcome">
-        {done.summary ? <p className="answer">{done.summary}</p> : <strong>{statusLabel(done.status)}</strong>}
+        {done.summary ? <p className="answer">{readableSpaces(done.summary)}</p> : <strong>{statusLabel(done.status)}</strong>}
         <Results done={done} />
         {sql}
       </div>
@@ -263,17 +278,17 @@ export default function ChatPage() {
 
   const status = latestTurn && !running ? lastDone(latestTurn.events)?.status : undefined;
   const placeholder = running
-    ? "Write your next question…"
+    ? "Your next question…"
     : status === "needs_clarification"
       ? "Add the missing detail…"
       : turns.length > 0
         ? "Ask a follow-up…"
-        : "Ask a question about your data…";
+        : "Ask about your data…";
   const demo = !source || source.kind === "demo";
 
   return (
-    <main className="chat">
-      <DataSourceBanner source={source} />
+    <main id="main" tabIndex={-1} className="chat">
+      {turns.length > 0 && <DataSourceBanner source={source} />}
       <p className="visually-hidden" role="status">
         {announcement(latestTurn)}
       </p>
@@ -299,6 +314,8 @@ export default function ChatPage() {
               ))}
             </ul>
           )}
+          {/* Last, because it arrives late: here it pushes nothing. */}
+          <DataSourceBanner source={source} />
         </section>
       ) : (
         <section className="turns">
@@ -308,7 +325,7 @@ export default function ChatPage() {
             const approval = approvalRequest(turn.events);
             return (
               <article key={turn.id} ref={turn.id === latestId ? latest : undefined} tabIndex={-1} className="turn">
-                <h2 className="question">{sql === undefined ? turn.question : "Run my edited SQL"}</h2>
+                <Question text={sql === undefined ? turn.question : "Run my edited SQL"} />
                 {sql !== undefined && (
                   <pre className="sql">
                     <SqlCode sql={sql} />

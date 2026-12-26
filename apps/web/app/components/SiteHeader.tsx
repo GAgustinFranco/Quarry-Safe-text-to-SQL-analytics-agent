@@ -53,9 +53,12 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <Link className="brand" href={authed === false ? "/login" : "/"}>
         <Mark />
-        Quarry
+        <span>Quarry</span>
       </Link>
       <nav aria-label="Main">
         {!onLogin && (

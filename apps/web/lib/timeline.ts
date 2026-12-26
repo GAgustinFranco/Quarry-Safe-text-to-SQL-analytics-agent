@@ -1,4 +1,5 @@
 import type { AgentEvent, AgentStatus } from "./api/events";
+import { shortNumber } from "./results";
 
 export type StepTone = "ok" | "warn" | "error" | "info";
 
@@ -24,6 +25,34 @@ const STATUS_LABELS: Record<AgentStatus, string> = {
 export function statusLabel(status: AgentStatus): string {
   return STATUS_LABELS[status];
 }
+
+const cost = (n: number) => shortNumber(Math.round(n));
+
+function rowsText(count: number, truncated?: string | null): string {
+  const rows = `${count.toLocaleString("en-US")} ${count === 1 ? "row" : "rows"}`;
+  if (!truncated) return rows;
+  return `${rows}, cut at the ${truncated === "size_limit" ? "size" : "row"} limit`;
+}
+
+/** Codes from the API as words: "unknown_column" becomes "unknown column". */
+const words = (code: string) => code.replaceAll("_", " ");
+const withCode = (code: string | null | undefined, text: string) =>
+  code ? capitalize(`${words(code)}${text && `: ${text}`}`) : text;
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const DECISIONS: Record<"approve" | "edit" | "reject", string> = {
+  approve: "You approved the query",
+  edit: "You edited the SQL",
+  reject: "You rejected the query",
+};
+
+const CHART_SOURCES: Record<string, string> = {
+  rules: "Picked from the shape of the result",
+  llm: "Picked by the model",
+};
+
+/** Some models put narrow spaces around numbers. In Archivo they are so thin that "from $188 in" looks like one word. */
+export const readableSpaces = (text: string) => text.replace(/[\u2009\u202f]/g, "\u00a0");
 
 /** Turn one stream event into a timeline step. */
 export function toStep(event: AgentEvent): Step {
@@ -53,41 +82,41 @@ export function toStep(event: AgentEvent): Step {
             seq,
             title: "Validation failed",
             tone: "error",
-            detail: event.code ? `${event.code}: ${event.reason}` : event.reason,
+            detail: withCode(event.code, event.reason),
           };
     case "cost_estimated":
       return {
         seq,
         title: event.needs_approval ? "Cost above approval threshold" : "Cost estimated",
         tone: event.error ? "warn" : event.needs_approval ? "warn" : "ok",
-        detail: event.error ?? (event.cost === null ? undefined : `EXPLAIN cost ${event.cost}`),
+        detail: event.error ?? (event.cost === null ? undefined : `Estimated cost ${cost(event.cost)}`),
       };
     case "approval_decided":
-      return { seq, title: `Approval: ${event.decision}`, tone: "info", sql: event.sql ?? undefined };
+      return { seq, title: DECISIONS[event.decision], tone: "info", sql: event.sql ?? undefined };
     case "query_executed":
       return event.ok
         ? {
             seq,
             title: "Query executed",
             tone: "ok",
-            detail: [`${event.row_count ?? 0} rows`, event.truncated].filter(Boolean).join(" · "),
+            detail: rowsText(event.row_count ?? 0, event.truncated),
           }
         : {
             seq,
             title: "Query failed",
             tone: "error",
-            detail: event.code ? `${event.code}: ${event.error ?? ""}` : (event.error ?? undefined),
+            detail: withCode(event.code, event.error ?? "") || undefined,
           };
     case "chart_recommended":
-      return { seq, title: `Chart: ${event.chart.type}`, tone: "info", detail: `source ${event.chart.source}` };
+      return { seq, title: `Chart: ${words(event.chart.type)}`, tone: "info", detail: CHART_SOURCES[event.chart.source ?? ""] };
     case "summarized":
-      return { seq, title: "Summarized", tone: "ok", detail: event.summary };
+      return { seq, title: "Summarized", tone: "ok", detail: readableSpaces(event.summary) };
     case "approval_required":
       return {
         seq,
         title: "Approval required",
         tone: "warn",
-        detail: `Cost ${event.cost} exceeds threshold ${event.threshold}`,
+        detail: `Estimated cost ${cost(event.cost)}, threshold ${cost(event.threshold)}`,
         sql: event.sql,
       };
     case "error":

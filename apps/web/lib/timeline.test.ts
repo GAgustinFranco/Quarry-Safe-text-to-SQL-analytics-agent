@@ -26,9 +26,9 @@ describe("buildTimeline", () => {
       "Query executed",
     ]);
     expect(steps[0].tables).toEqual(["sales.orders"]);
-    expect(steps[2]).toMatchObject({ tone: "error", detail: "unknown_table: no such table" });
+    expect(steps[2]).toMatchObject({ tone: "error", detail: "Unknown table: no such table" });
     expect(steps[4].sql).toBe("SELECT 1 LIMIT 100");
-    expect(steps[5].detail).toBe("1 rows");
+    expect(steps[5].detail).toBe("1 row");
   });
 
   it("flags approval and errors", () => {
@@ -39,6 +39,25 @@ describe("buildTimeline", () => {
     ]);
     expect(steps.map((s) => s.tone)).toEqual(["warn", "error"]);
     expect(steps[0].sql).toBe("SELECT *");
+  });
+
+  it("widens the narrow spaces that models write around numbers", () => {
+    const [step] = buildTimeline([{ type: "summarized", seq: 1, summary: "from\u202f$188\u2009in" }]);
+    expect(step.detail).toBe("from\u00a0$188\u00a0in");
+  });
+
+  it("writes numbers and API codes for people", () => {
+    const steps = buildTimeline([
+      { type: "approval_required", seq: 1, run_id: "r", sql: "SELECT *", cost: 182340.5, threshold: 50000 },
+      { type: "query_executed", seq: 2, ok: true, row_count: 1000, truncated: "row_limit" },
+      { type: "chart_recommended", seq: 3, chart: { type: "single_value", source: "rules" } },
+    ]);
+    expect(steps.map((s) => s.detail)).toEqual([
+      "Estimated cost 182,341, threshold 50,000",
+      "1,000 rows, cut at the row limit",
+      "Picked from the shape of the result",
+    ]);
+    expect(steps[2].title).toBe("Chart: single value");
   });
 });
 
