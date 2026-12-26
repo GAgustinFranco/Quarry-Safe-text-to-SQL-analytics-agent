@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo, Red_Hat_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   applicationName: "Quarry",
   openGraph: { type: "website", siteName: "Quarry" },
 };
+
+// On Android the keyboard shrinks the page instead of covering it, so the composer stays in view.
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

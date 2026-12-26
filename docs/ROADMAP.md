@@ -195,7 +195,7 @@ Rules for every task below:
   - Done when: each remaining animation has a stated purpose, is interruptible, runs without dropped frames and
     respects reduced motion.
 
-- [ ] **T31 [core] Final quality pass** — phone behaviour, accessibility, layout shift and worst-case data on every
+- [x] **T31 [core] Final quality pass** — phone behaviour, accessibility, layout shift and worst-case data on every
   page; refresh README screenshots if there are any.
   - Skills: `mobile-native`, `fix-layout-shift`, `web-design-guidelines`, `break-ui`.
   - Done when: findings are fixed or listed as known limits; no visible layout shift; the deployed site is checked.

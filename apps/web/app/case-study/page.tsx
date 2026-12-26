@@ -81,7 +81,7 @@ export default function CaseStudyPage() {
     })),
   }));
   return (
-    <main className="case-study">
+    <main id="main" tabIndex={-1} className="case-study">
       <header>
         <h1>Case study: how well does Quarry answer, and how does it fail?</h1>
         <p className="muted">
@@ -305,7 +305,7 @@ export default function CaseStudyPage() {
 
         <section id="reproduce" aria-labelledby="reproduce-title">
           <h2 id="reproduce-title">Reproduce</h2>
-          <pre tabIndex={0} role="region" aria-labelledby="reproduce-title">
+          <pre tabIndex={0} role="region" aria-label="Commands">
             {REPRODUCE}
           </pre>
           <p className="muted">

@@ -48,7 +48,7 @@ Also: `--accent-hover`, `--accent-active`, `--on-accent`, `--slab-border`, `--sc
 ## Type
 
 - **Archivo** for the interface. Headings use weight 650 and width 115%: the width axis gives the brand its voice
-  without a second family. **Red Hat Mono** only for SQL, code and identifiers, never for labels.
+  without a second family. A wide Arial (`Archivo Wide Fallback`) holds its place while it loads, so no line moves. **Red Hat Mono** only for SQL, code and identifiers, never for labels.
 - Self-hosted by `next/font`, so visitors make no request to Google. The build needs network access.
 - Sizes: `--text-xs` 13, `--text-sm` 14, `--text-base` 16, `--text-lg` 20, `--text-xl` 26, `--text-2xl` 40 px.
   Buttons and tables use 14, SQL 13, inputs 16 (smaller makes iOS zoom). Nothing below 12.
@@ -59,6 +59,7 @@ Also: `--accent-hover`, `--accent-active`, `--on-accent`, `--slab-border`, `--sc
 - Spacing: `--space-1/2/3/4/6/8` = 4, 8, 12, 16, 24, 32 px.
 - Radius grows with the element: `--radius-sm` 4 (code), `--radius-md` 6 (controls), `--radius-lg` 8 (cards, modal).
 - Controls are 36 px high, 44 px on touch screens (`--control-height`).
+- Pages work from 320 px and with text at 200%: the header hides the name under 375 px and wraps if it must.
 
 ## Interactive states
 
@@ -71,7 +72,8 @@ Also: `--accent-hover`, `--accent-active`, `--on-accent`, `--slab-border`, `--sc
 | Disabled | `--sunken` with `--muted` text, still readable; no hover |
 
 One primary button (`type="submit"`) per group; `.danger` is outlined. Colour changes take 120 ms
-(`--transition`), or none with reduced motion.
+(`--transition`), or none with reduced motion. Windows contrast themes drop our backgrounds: anything that means
+something only through its fill needs a line in the `forced-colors` block at the end of `globals.css`.
 
 ## Motion
 
@@ -94,6 +96,8 @@ Each animation has a purpose; without one, there is no animation. All of it is i
 ## Chat
 
 - Order is question (heading), answer (card), agent steps (one folded line). Steps open only while live or after a failure.
+- What arrives late goes below what is already there: on the empty page the database notice comes last.
+- A question over 160 characters reads as text and folds after three lines. Steps show words, never API codes.
 - One automatic scroll per question, to bring it to the top; nothing follows the stream.
 
 ## Results

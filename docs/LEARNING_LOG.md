@@ -210,3 +210,9 @@ and one likely interview question with a short answer.
 - Bug found: steps used a keyframe tied to the `.live` class, so approving a query with the steps open played every old step again. A transition only runs for elements that are new.
 - Trade-off: "Jump to latest" shows 300 ms late, but it no longer flashes while the page scrolls to a new question.
 - Q: How do you know it does not drop frames? A: I sampled each frame of the production build with the CPU slowed 4x: about 17 ms per frame. A real mid-range phone is still the final check.
+
+## T31 — Final quality pass
+- Concepts: layout shift measured with the Layout Instability API on a slow network; a fallback font with `size-adjust` so the swap moves nothing; `scroll-padding` keeps the focused control clear of the sticky composer; `forced-colors` for contrast themes.
+- Bug found on the live demo: models write U+202F around numbers, half as wide as a space in our font, so amounts looked glued to the words. Mock data never showed it.
+- Trade-off: the empty chat is no longer centred and its database notice comes last. Less symmetrical, but nothing moves when the notice arrives (shift 0.24 to 0 on a phone).
+- Q: Why not hide the page until everything has loaded? A: The shift disappears from view but the page gets slower; the fix is to know the final size before the content arrives.

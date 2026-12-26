@@ -18,7 +18,7 @@ function Check({ children }: { children: ReactNode }) {
 
 export default function LoginPage() {
   return (
-    <main className="login">
+    <main id="main" tabIndex={-1} className="login">
       <div className="intro">
         <h1>Ask your database in plain English. Safely.</h1>
         <p>
