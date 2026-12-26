@@ -71,3 +71,9 @@ Also: `--accent-hover`, `--accent-active`, `--on-accent`, `--slab-border`, `--sc
 
 One primary button (`type="submit"`) per group; `.danger` is outlined. Colour changes take 120 ms
 (`--transition`), or none with reduced motion. T30 owns any further motion.
+
+## Chat
+
+- Order is question (heading), answer (card), agent steps (one folded line). Steps open only while live or after a failure.
+- One automatic scroll per question, to bring it to the top; nothing follows the stream.
+- Motion on `--ease-out`: the answer rises 8 px in 240 ms, new steps fade in 200 ms. Reduced motion only fades.

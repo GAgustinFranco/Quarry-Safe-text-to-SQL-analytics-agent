@@ -164,7 +164,14 @@ export function histogram(values: readonly number[]): Datum[] {
   return counts.map((count, i) => ({ bin: `${fmt(min + i * width)}–${fmt(min + (i + 1) * width)}`, count }));
 }
 
+const RERUN_PREFIX = "Run exactly this SQL query and summarize the result:\n";
+
 /** Follow-up question that asks the agent to run user-edited SQL through the full safety path. */
 export function rerunQuestion(sql: string): string {
-  return `Run exactly this SQL query and summarize the result:\n${sql.trim()}`;
+  return RERUN_PREFIX + sql.trim();
+}
+
+/** The SQL inside a question made by `rerunQuestion`, so the chat can show it as code. */
+export function rerunSql(question: string): string | undefined {
+  return question.startsWith(RERUN_PREFIX) ? question.slice(RERUN_PREFIX.length) : undefined;
 }

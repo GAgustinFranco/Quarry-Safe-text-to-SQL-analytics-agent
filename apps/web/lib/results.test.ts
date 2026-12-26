@@ -10,6 +10,7 @@ import {
   maxSeq,
   pendingApproval,
   rerunQuestion,
+  rerunSql,
   runError,
   shiftSeq,
   toCsv,
@@ -142,5 +143,10 @@ describe("histogram", () => {
 describe("rerunQuestion", () => {
   it("wraps edited SQL as a follow-up question", () => {
     expect(rerunQuestion("  SELECT 1 \n")).toBe("Run exactly this SQL query and summarize the result:\nSELECT 1");
+  });
+
+  it("gives the SQL back, and nothing for a normal question", () => {
+    expect(rerunSql(rerunQuestion("SELECT 1"))).toBe("SELECT 1");
+    expect(rerunSql("How many orders?")).toBeUndefined();
   });
 });
