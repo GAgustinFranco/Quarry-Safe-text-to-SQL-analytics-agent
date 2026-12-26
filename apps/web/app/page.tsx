@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Ref, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ApprovalModal } from "@/app/components/ApprovalModal";
 import { Composer } from "@/app/components/Composer";
 import { DataSourceBanner } from "@/app/components/DataSourceBanner";
+import { Notice } from "@/app/components/Notice";
 import { Results } from "@/app/components/Results";
 import { SqlCode, SqlPanel } from "@/app/components/Sql";
 import { Timeline } from "@/app/components/Timeline";
@@ -14,7 +15,8 @@ import { ApiError, type ApprovalDecision, type DataSource } from "@/lib/api/clie
 import type { AgentEvent } from "@/lib/api/events";
 import { clearToken } from "@/lib/auth";
 import { EXAMPLE_QUESTIONS } from "@/lib/examples";
-import { lastDone, maxSeq, pendingApproval, rerunQuestion, rerunSql, runError, shiftSeq } from "@/lib/results";
+import { canReview, type RequestFailure, turnNotice } from "@/lib/notices";
+import { approvalRequest, lastDone, maxSeq, pendingApproval, rerunQuestion, rerunSql, shiftSeq } from "@/lib/results";
 import { buildTimeline, currentActivity, retryCount, statusLabel } from "@/lib/timeline";
 import { useAuthed } from "@/lib/useAuthed";
 
@@ -23,24 +25,29 @@ interface Turn {
   question: string;
   events: AgentEvent[];
   running: boolean;
-  error?: string;
+  failure?: RequestFailure;
 }
 
-const FAILED = new Set(["blocked", "failed", "error", "rejected"]);
 const STOPPED = "Stopped.";
 
-/** Whether a finished turn has no answer to show (a clarification or an approval request is not a failure). */
+/** Whether a finished turn went wrong (a clarification, an approval request or a rejection did not). */
 function didFail(turn: Turn): boolean {
-  if (turn.running) return false;
-  const done = lastDone(turn.events);
-  return Boolean(turn.error) || (done ? FAILED.has(done.status) : runError(turn.events) !== undefined);
+  return !turn.running && (turn.failure !== undefined || turnNotice(turn.events)?.tone === "error");
+}
+
+/** What to tell the user about an exception while reading a stream. */
+function toFailure(err: unknown): RequestFailure {
+  if (err instanceof ApiError) return { message: err.message, status: err.status };
+  // `fetch` reports every network problem as a TypeError, with a text that differs per browser.
+  if (err instanceof TypeError) return { message: "The connection to the server was lost." };
+  return { message: err instanceof Error ? err.message : String(err) };
 }
 
 /** Progress of the latest turn for screen readers; failures are announced by their own alert. */
 function announcement(turn: Turn | undefined): string {
   if (!turn) return "";
   if (turn.running) return currentActivity(turn.events);
-  if (turn.error === STOPPED) return STOPPED;
+  if (turn.failure?.message === STOPPED) return STOPPED;
   const done = lastDone(turn.events);
   if (didFail(turn) || !done) return "";
   return `${statusLabel(done.status)}. ${done.summary ?? done.clarification ?? ""}`;
@@ -49,49 +56,62 @@ function announcement(turn: Turn | undefined): string {
 function Outcome({
   turn,
   busy,
+  reviewButton,
   onReview,
   onRerun,
 }: {
   turn: Turn;
   busy: boolean;
+  /** Set for the turn under review: the focus comes back to its button. */
+  reviewButton?: Ref<HTMLButtonElement>;
   onReview: () => void;
   onRerun: (sql: string) => void;
 }) {
   if (turn.running) return null;
-  if (turn.error === STOPPED) return <p className="muted">{STOPPED}</p>;
-  if (turn.error) return <p className="error" role="alert">{turn.error}</p>;
-  const done = lastDone(turn.events);
-  if (!done) {
-    const failure = runError(turn.events);
-    return failure ? <p className="error" role="alert">{failure.message}</p> : null;
-  }
-  const text = done.summary ?? done.clarification;
-  const failed = FAILED.has(done.status);
-  return (
-    <div className={`outcome ${done.status}`}>
-      {(done.status !== "answered" || !text) && <strong>{statusLabel(done.status)}</strong>}
-      {text && <p className="answer">{text}</p>}
-      {failed && (
-        <p className="error" role="alert">
-          {done.error ?? (done.status === "rejected" ? "The query was rejected; nothing was run." : "The run did not complete.")}
-        </p>
-      )}
-      {done.status === "awaiting_approval" && (
-        <div className="row">
-          <button type="submit" onClick={onReview} disabled={busy}>
-            Review query
-          </button>
-          <span className="muted small">This query needs your approval before it runs.</span>
-        </div>
-      )}
-      {done.status === "answered" && <Results done={done} />}
-      {done.sql && done.status !== "awaiting_approval" && (
-        <details className="sql-details" open={failed}>
-          <summary>SQL</summary>
-          <SqlPanel key={done.run_id} sql={done.sql} disabled={busy} onRerun={onRerun} rerunQuestion={rerunQuestion} />
-        </details>
-      )}
+  const review = canReview(turn.events, turn.failure) && (
+    <div className="row">
+      <button ref={reviewButton} type="submit" onClick={onReview} disabled={busy}>
+        Review query
+      </button>
     </div>
+  );
+  if (turn.failure?.message === STOPPED) {
+    return (
+      <>
+        <p className="muted">{STOPPED}</p>
+        {review}
+      </>
+    );
+  }
+
+  const done = turn.failure ? undefined : lastDone(turn.events);
+  const notice = turnNotice(turn.events, turn.failure);
+  const sql = done?.sql && done.status !== "awaiting_approval" && (
+    <details className="sql-details" open={didFail(turn)}>
+      <summary>SQL</summary>
+      <SqlPanel key={done.run_id} sql={done.sql} disabled={busy} onRerun={onRerun} rerunQuestion={rerunQuestion} />
+    </details>
+  );
+  if (notice) {
+    return (
+      <>
+        <Notice tone={notice.tone} title={notice.title}>
+          {notice.reason && <p className="notice-reason">{notice.reason}</p>}
+          {notice.next && <p className="muted">{notice.next}</p>}
+          {review}
+        </Notice>
+        {sql}
+      </>
+    );
+  }
+  return (
+    done && (
+      <div className="outcome">
+        {done.summary ? <p className="answer">{done.summary}</p> : <strong>{statusLabel(done.status)}</strong>}
+        <Results done={done} />
+        {sql}
+      </div>
+    )
   );
 }
 
@@ -107,12 +127,11 @@ export default function ChatPage() {
   const latest = useRef<HTMLElement>(null);
   const scrollToLatest = useRef(false);
   const conversationId = useRef<string | null>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
   const abort = useRef<AbortController | null>(null);
   const running = turns.some((t) => t.running);
   const latestTurn = turns.at(-1);
   const latestId = latestTurn?.id;
-  const reviewTurn = turns.find((t) => t.id === reviewing);
-  const approval = reviewTurn ? pendingApproval(reviewTurn.events) : undefined;
 
   useEffect(() => {
     if (authed === false) router.replace("/login");
@@ -191,8 +210,8 @@ export default function ChatPage() {
       if (paused) setReviewing(id);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return signOut();
-      const message = controller.signal.aborted ? STOPPED : err instanceof Error ? err.message : String(err);
-      update(id, (t) => ({ ...t, running: false, error: message }));
+      const failure = controller.signal.aborted ? { message: STOPPED } : toFailure(err);
+      update(id, (t) => ({ ...t, running: false, failure }));
     }
   }
 
@@ -218,11 +237,19 @@ export default function ChatPage() {
   async function decide(turn: Turn, decision: ApprovalDecision) {
     const request = pendingApproval(turn.events);
     if (!request || running) return;
+    // "Review query" goes away with this update, so the focus needs a new place first.
+    reviewButton.current?.closest("article")?.focus({ preventScroll: true });
+    focusComposer();
     setReviewing(null);
-    update(turn.id, (t) => ({ ...t, running: true, error: undefined }));
+    update(turn.id, (t) => ({ ...t, running: true, failure: undefined }));
     const controller = new AbortController();
     abort.current = controller;
     await consume(turn.id, () => api.decide(request.run_id, decision, controller.signal), controller, maxSeq(turn.events));
+  }
+
+  function decideLater() {
+    reviewButton.current?.focus({ preventScroll: true });
+    setReviewing(null);
   }
 
   function ask() {
@@ -278,8 +305,9 @@ export default function ChatPage() {
           <h1 className="visually-hidden">Chat</h1>
           {turns.map((turn) => {
             const sql = rerunSql(turn.question);
+            const approval = approvalRequest(turn.events);
             return (
-              <article key={turn.id} ref={turn.id === latestId ? latest : undefined} className="turn">
+              <article key={turn.id} ref={turn.id === latestId ? latest : undefined} tabIndex={-1} className="turn">
                 <h2 className="question">{sql === undefined ? turn.question : "Run my edited SQL"}</h2>
                 {sql !== undefined && (
                   <pre className="sql">
@@ -289,6 +317,7 @@ export default function ChatPage() {
                 <Outcome
                   turn={turn}
                   busy={running}
+                  reviewButton={turn.id === reviewing ? reviewButton : undefined}
                   onReview={() => setReviewing(turn.id)}
                   onRerun={(edited) => void runQuestion(rerunQuestion(edited))}
                 />
@@ -299,20 +328,19 @@ export default function ChatPage() {
                   retries={retryCount(turn.events)}
                   failed={didFail(turn)}
                 />
+                {approval && (
+                  <ApprovalModal
+                    key={approval.run_id + approval.seq}
+                    request={approval}
+                    open={turn.id === reviewing}
+                    onDecide={(decision) => void decide(turn, decision)}
+                    onClose={decideLater}
+                  />
+                )}
               </article>
             );
           })}
         </section>
-      )}
-
-      {reviewTurn && approval && (
-        <ApprovalModal
-          key={approval.run_id + approval.seq}
-          request={approval}
-          busy={running}
-          onDecide={(decision) => void decide(reviewTurn, decision)}
-          onClose={() => setReviewing(null)}
-        />
       )}
 
       <div className="ask">

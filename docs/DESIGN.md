@@ -86,3 +86,11 @@ One primary button (`type="submit"`) per group; `.danger` is outlined. Colour ch
 - Series names and cells are untrusted text: never object keys, never HTML. Charts do not animate.
 - Table: identifiers and years keep their digits, other numbers get separators, long text folds after three lines.
 - A button reports its own result in place (`FeedbackButton`), for two seconds and without changing width.
+
+## Approval and notices
+
+- Everything that is not an answer is a `Notice`: title, reason, next step. Red = it went wrong, amber = it waits for the
+  user, grey = information or the user's own choice (a rejection is not an error). Texts live in `lib/notices.ts`.
+- Approval: cost and threshold as two bars on one scale, and one line per choice saying what it causes. It opens with
+  the focus on the title, never on a button. Closing without deciding keeps the edited SQL.
+- The dialog uses CSS transitions (240 ms in, 150 ms out), never keyframes, so it can turn around half way.

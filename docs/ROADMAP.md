@@ -178,7 +178,7 @@ Rules for every task below:
   - Skills: `dataviz`, `break-ui`.
   - Done when: every chart kind works in both themes; long, null, huge, single-row and empty results hold up.
 
-- [ ] **T28 [core] Approval and notices** — approval modal that makes cost vs threshold and consequences obvious;
+- [x] **T28 [core] Approval and notices** — approval modal that makes cost vs threshold and consequences obvious;
   consistent data-source, blocked, rejected and error notices.
   - Skills: `apple-design`, `interrupt-ui`.
   - Done when: approve, edit, reject and decide-later work by keyboard; focus is trapped and restored; the modal
