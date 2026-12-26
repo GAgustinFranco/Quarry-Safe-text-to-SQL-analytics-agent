@@ -25,6 +25,7 @@
   /* SQL sits on dark slate in both themes. */
   --slab: light-dark(#1b2a30, #10181c);
   --on-slab: #e2eaeb;
+  --on-slab-accent: #6cc5d9;
   --slab-border: light-dark(#1b2a30, #36474f);
   --scrim: light-dark(rgb(24 38 43 / 0.45), rgb(5 9 11 / 0.65));
 
@@ -67,7 +68,7 @@
 /* Base elements */
 * { box-sizing: border-box; }
 body {
-  margin: 0; background: var(--bg); color: var(--fg);
+  display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--bg); color: var(--fg);
   font-family: var(--sans); font-size: var(--text-base); line-height: 1.5;
 }
 h1, h2 { margin: 0; font-weight: 650; font-stretch: 115%; line-height: 1.25; text-wrap: balance; }
@@ -126,18 +127,81 @@ button:disabled:disabled:disabled, input:disabled {
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 .row .push { margin-left: auto; }
 
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Header, on every page */
+.site-header {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border);
+}
+.site-header a { color: var(--fg); font-size: var(--text-sm); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.site-header nav { display: flex; margin-right: auto; }
+.site-header nav a, .site-header .session, .theme-button {
+  display: inline-flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-2);
+  border: 1px solid transparent; border-radius: var(--radius-md); background: none;
+}
+.site-header nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.site-header .brand {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height);
+  font-size: var(--text-base); font-weight: 650; font-stretch: 115%;
+}
+.brand svg { color: var(--accent); }
+.site-header .theme-button { justify-content: center; width: var(--control-height); padding: 0; }
+/* The hidden icon is transparent, not removed, so the choice needs no script. */
+.theme-button svg { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.theme-button .sun { stroke: light-dark(var(--fg), transparent); }
+.theme-button .moon { stroke: light-dark(transparent, var(--fg)); }
+@media (hover: hover) {
+  .site-header nav a:not([aria-current]):hover, .site-header a.session:hover { background: var(--sunken); }
+}
+@media (min-width: 640px) {
+  .site-header { gap: var(--space-4); padding-inline: var(--space-6); }
+  .site-header nav a, .site-header .session { padding-inline: var(--space-3); }
+}
+
 /* Login */
-.login { max-width: 360px; margin: 12vh auto; padding: 0 var(--space-4); }
-.login form { display: grid; gap: var(--space-4); margin-top: var(--space-6); }
-.login label { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 500; }
-.login input { font-size: var(--text-base); font-weight: 400; }
-.login p { margin: var(--space-1) 0 0; }
+.login {
+  display: grid; gap: var(--space-8); width: 100%; max-width: 36rem; margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+}
+.login p, .login h3 { margin: 0; }
+.login .intro > p { margin: var(--space-4) 0 var(--space-6); max-width: 30rem; text-wrap: pretty; }
+.sign-in { display: grid; gap: var(--space-6); max-width: 22rem; }
+.sign-in form { display: grid; gap: var(--space-3); }
+.sign-in label { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 500; }
+.sign-in input { font-size: var(--text-base); font-weight: 400; }
+.sign-in details form { margin-top: var(--space-4); }
+.sign-in summary { font-size: var(--text-sm); font-weight: 500; }
+.sign-in .large { min-height: 2.75rem; font-size: var(--text-base); }
+/* Room for the longest text, so nothing below moves when it changes. */
+.sign-in > form p { min-height: 4.5em; }
+.elapsed { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.example { min-width: 0; }
+.example h3 { margin-top: var(--space-4); color: var(--muted); font-size: var(--text-sm); font-weight: 500; }
+.example h3 + p { font-weight: 600; }
+.example mark {
+  background: none; color: var(--on-slab-accent); font-weight: 600;
+  text-decoration: underline; text-underline-offset: 0.3em;
+}
+.example ul { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.example li { display: flex; gap: var(--space-2); }
+.example li svg {
+  flex: none; margin-top: 0.15rem; fill: none; stroke: var(--ok); stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+@media (min-width: 900px) {
+  .login { grid-template-columns: 1fr 1fr; gap: 4rem; max-width: 1040px; padding: 4rem var(--space-6); }
+  .login h1 { font-size: var(--text-2xl); line-height: 1.15; }
+}
 
 /* Chat */
-.chat { max-width: 860px; margin: 0 auto; padding: var(--space-4); min-height: 100vh; display: flex; flex-direction: column; }
-.chat header { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: space-between; align-items: center; padding-bottom: var(--space-4); }
-.chat .actions { display: flex; gap: var(--space-2); }
-.nav-link { align-self: center; white-space: nowrap; font-size: var(--text-sm); }
+.chat {
+  flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 860px;
+  margin: 0 auto; padding: var(--space-4) var(--space-4) 0;
+}
+.chat .actions { display: flex; justify-content: flex-end; padding-bottom: var(--space-4); }
 .turns { flex: 1; display: grid; gap: var(--space-4); align-content: start; }
 .turn {
   min-width: 0; padding: var(--space-4); border: 1px solid var(--border);
@@ -223,7 +287,7 @@ table.data .null { color: var(--muted); font-style: italic; }
 .datasource ul { margin: var(--space-2) 0 0; padding-left: 1.2rem; }
 
 /* Case study */
-.case-study { max-width: 1040px; margin: 0 auto; padding: var(--space-4) var(--space-4) 3rem; }
+.case-study { width: 100%; max-width: 1040px; margin: 0 auto; padding: var(--space-4) var(--space-4) 3rem; }
 .case-study section { margin-top: var(--space-8); }
 .case-study table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .case-study th, .case-study td {

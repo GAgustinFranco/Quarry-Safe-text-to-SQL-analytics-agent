@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { ApprovalModal } from "@/app/components/ApprovalModal";
 import { DataSourceBanner } from "@/app/components/DataSourceBanner";
@@ -11,9 +10,10 @@ import { Timeline } from "@/app/components/Timeline";
 import { api } from "@/lib/api/browser";
 import { ApiError, type ApprovalDecision } from "@/lib/api/client";
 import type { AgentEvent } from "@/lib/api/events";
-import { clearToken, loadToken } from "@/lib/auth";
+import { clearToken } from "@/lib/auth";
 import { lastDone, maxSeq, pendingApproval, rerunQuestion, runError, shiftSeq } from "@/lib/results";
 import { buildTimeline, retryCount, statusLabel } from "@/lib/timeline";
+import { useAuthed } from "@/lib/useAuthed";
 
 interface Turn {
   id: number;
@@ -76,13 +76,9 @@ function Outcome({
   );
 }
 
-const subscribeNever = () => () => {};
-const hasToken = () => loadToken() !== null;
-
 export default function ChatPage() {
   const router = useRouter();
-  // null while rendering on the server / hydrating; then whether a valid token is stored.
-  const authed = useSyncExternalStore(subscribeNever, hasToken, () => null);
+  const authed = useAuthed();
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [reviewing, setReviewing] = useState<number | null>(null);
@@ -171,20 +167,14 @@ export default function ChatPage() {
 
   return (
     <main className="chat">
-      <header>
-        <h1>Quarry</h1>
+      <h1 className="visually-hidden">Chat</h1>
+      {turns.length > 0 && (
         <div className="actions">
-          <Link className="nav-link" href="/case-study">
-            Case study
-          </Link>
           <button type="button" onClick={newConversation} disabled={running}>
             New conversation
           </button>
-          <button type="button" onClick={signOut}>
-            Sign out
-          </button>
         </div>
-      </header>
+      )}
       <DataSourceBanner />
 
       <section className="turns">

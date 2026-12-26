@@ -161,7 +161,7 @@ Rules for every task below:
   - Done when: `docs/DESIGN.md` (max 80 lines) records the decisions; existing pages use the tokens in both
     themes; text contrast meets WCAG AA. No page layout redesign.
 
-- [ ] **T25 [core] Login and app shell** — login that explains what Quarry does and offers one-click demo access
+- [x] **T25 [core] Login and app shell** — login that explains what Quarry does and offers one-click demo access
   (the public demo account from the README); shared header and navigation, theme switch, metadata and favicon.
   - Skills: `frontend-design`, `emil-design-eng`.
   - Done when: a first-time visitor understands the product and enters the demo without reading the README;

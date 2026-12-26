@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import {
   type CaseStudyData,
@@ -13,7 +12,7 @@ import {
 import raw from "@/lib/caseStudyData.json";
 
 export const metadata: Metadata = {
-  title: "Quarry · Case study",
+  title: "Case study",
   description: "Real free-tier model runs of the Quarry text-to-SQL agent: accuracy, ablations, failures.",
 };
 
@@ -35,9 +34,6 @@ export default function CaseStudyPage() {
   const base = ablations?.variants[0];
   return (
     <main className="case-study">
-      <p>
-        <Link href="/">← Back to Quarry</Link>
-      </p>
       <h1>Case study: how well does Quarry answer, and how does it fail?</h1>
       <p className="muted">
         Real runs of the agent on free-tier cloud models (zero API spend) against the seeded demo database. Every
